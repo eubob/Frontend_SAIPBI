@@ -4,6 +4,17 @@ import parametroService from "../../services/parametroService";
 import useAuth from "../../hooks/useAuth";
 import "./Parametros.css";
 
+// Quatro áreas de configuração do módulo de estoque.
+const GRUPOS = {
+  ESTOQUE: "Estoque — padrões gerais",
+  COMPRAS: "Compras e reposição",
+  ANALYTICS: "Análise e previsão",
+  RISCO: "Classificação de risco",
+};
+
+const valoresIniciais = (dados) =>
+  Object.fromEntries(dados.map((p) => [p.chave, p.valor_convertido ?? p.valor]));
+
 function Parametros() {
   const { empresa } = useAuth();
   const [parametros, setParametros] = useState([]);
@@ -13,30 +24,24 @@ function Parametros() {
   const [erro, setErro] = useState("");
   const [sucesso, setSucesso] = useState("");
 
-  async function carregarParametros() {
-    setLoading(true);
-    setErro("");
-    try {
-      const dados = await parametroService.listar();
-      setParametros(dados);
-      setValores(
-        Object.fromEntries(
-          dados.map((p) => [p.chave, p.valor_convertido ?? p.valor]),
-        ),
-      );
-    } catch (error) {
-      setErro(
-        error.response?.data?.mensagem ||
-          "Não foi possível carregar os parâmetros.",
-      );
-    } finally {
-      setLoading(false);
-    }
-  }
-
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    carregarParametros();
+    let ativo = true;
+    parametroService
+      .listar()
+      .then((dados) => {
+        if (!ativo) return;
+        setParametros(dados);
+        setValores(valoresIniciais(dados));
+      })
+      .catch(
+        (error) =>
+          ativo &&
+          setErro(error.response?.data?.mensagem || "Não foi possível carregar os parâmetros."),
+      )
+      .finally(() => ativo && setLoading(false));
+    return () => {
+      ativo = false;
+    };
   }, []);
 
   const grupos = useMemo(
@@ -58,11 +63,19 @@ function Parametros() {
     setErro("");
     setSucesso("");
     try {
-      await parametroService.atualizarVarios(
-        parametros.map((p) => ({ chave: p.chave, valor: valores[p.chave] })),
-      );
+      // Envia apenas o que mudou; o servidor valida e grava o lote atomicamente.
+      const alterados = parametros
+        .filter((p) => String(valores[p.chave]) !== String(p.valor_convertido ?? p.valor))
+        .map((p) => ({ chave: p.chave, valor: valores[p.chave] }));
+      if (!alterados.length) {
+        setSucesso("Nenhuma alteração para salvar.");
+        return;
+      }
+      await parametroService.atualizarVarios(alterados);
+      const dados = await parametroService.listar();
+      setParametros(dados);
+      setValores(valoresIniciais(dados));
       setSucesso("Parâmetros atualizados com sucesso.");
-      await carregarParametros();
     } catch (error) {
       setErro(
         error.response?.data?.mensagem ||
@@ -93,6 +106,8 @@ function Parametros() {
         <input
           type="number"
           step={parametro.tipo === "DECIMAL" ? "0.01" : "1"}
+          min={parametro.minimo ?? undefined}
+          max={parametro.maximo ?? undefined}
           value={valor}
           onChange={(e) => alterarValor(parametro, e.target.value)}
         />
@@ -167,7 +182,7 @@ function Parametros() {
                 <SlidersHorizontal size={19} />
               </div>
               <div>
-                <h2>{grupo}</h2>
+                <h2>{GRUPOS[grupo] || grupo}</h2>
                 <span>
                   {itens.length}{" "}
                   {itens.length === 1 ? "parâmetro" : "parâmetros"}
@@ -186,6 +201,11 @@ function Parametros() {
                       {parametro.chave.split(".").pop().replaceAll("_", " ")}
                     </strong>
                     <p>{parametro.descricao}</p>
+                    {parametro.minimo !== null && parametro.minimo !== undefined && (
+                      <small>
+                        Faixa permitida: {parametro.minimo} a {parametro.maximo}
+                      </small>
+                    )}
                     <small>{parametro.chave}</small>
                   </div>
                   <div className="parametro-control">

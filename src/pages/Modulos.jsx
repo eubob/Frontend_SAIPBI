@@ -1,9 +1,11 @@
+import { useEffect } from "react";
 import { Settings } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { MODULES } from "../config/navigation";
 import { PERMISSIONS } from "../config/permissions";
 import useAuth from "../hooks/useAuth";
 import usePermissions from "../hooks/usePermissions";
+import { limparModuloAtivo } from "../services/moduloAtivoStorage";
 import "./Modulos.css";
 
 function iniciais(nome = "") {
@@ -22,6 +24,9 @@ export default function Modulos() {
   const { usuario, perfil } = useAuth();
   const { can } = usePermissions();
   const modulos = MODULES.filter((modulo) => can(modulo.permission));
+  // O portal é o ponto "sem módulo": páginas administrativas abertas daqui
+  // usam a área administrativa neutra até um módulo ser escolhido.
+  useEffect(() => limparModuloAtivo(), []);
   return (
     <div className="modules-page">
       <header className="modules-header">

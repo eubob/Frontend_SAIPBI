@@ -27,3 +27,21 @@
   padding: 1rem;
   color: #b42318;
 }
+.master-hint {
+  color: #667085;
+  font-size: 0.8rem;
+}
+.master-section-title {
+  margin: 0.5rem 0 0;
+  font-size: 0.95rem;
+  color: #344054;
+}
+.regra-efetiva {
+  display: inline-flex;
+  flex-direction: column;
+  line-height: 1.2;
+}
+.regra-efetiva small {
+  color: #667085;
+  font-size: 0.72rem;
+}

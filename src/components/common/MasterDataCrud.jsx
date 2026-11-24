@@ -14,6 +14,13 @@ import api from "../../services/AxiosInstance";
 import useAuth from "../../hooks/useAuth";
 import "./masterData.css";
 
+const mensagemErro = (e, padrao) => e.response?.data?.mensagem || padrao;
+
+/**
+ * CRUD genérico de cadastros por empresa.
+ * Campos `number` aceitam `integer`, `min` e `hint`; valor vazio é enviado como
+ * null (usado nas regras de estoque, em que null significa "herdar").
+ */
 export default function MasterDataCrud({
   title,
   endpoint,
@@ -26,40 +33,64 @@ export default function MasterDataCrud({
   const canEdit = isAdministrador || isGestor;
   const toast = useRef(null);
   const [rows, setRows] = useState([]);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
   const [search, setSearch] = useState("");
   const [dialog, setDialog] = useState(false);
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(defaults);
   const [saving, setSaving] = useState(false);
-  const load = useCallback(async () => {
-    setBusy(true);
-    setError("");
-    try {
-      const { data } = await api.get(endpoint);
-      setRows(Array.isArray(data) ? data : []);
-    } catch (e) {
-      setError(e.response?.data?.mensagem || "Falha ao consultar os dados.");
-    } finally {
-      setBusy(false);
-    }
-  }, [endpoint]);
+
   useEffect(() => {
-    load();
-  }, [load]);
-  const filtered = useMemo(
-    () =>
-      rows.filter((r) =>
-        JSON.stringify(r).toLowerCase().includes(search.toLowerCase()),
-      ),
-    [rows, search],
-  );
-  function open(record) {
-    setEditing(record?.id ?? null);
-    setForm(record ? { ...record } : { ...defaults });
-    setDialog(true);
+    let ativo = true;
+    api
+      .get(endpoint)
+      .then(({ data }) => {
+        if (!ativo) return;
+        setRows(Array.isArray(data) ? data : []);
+        setError("");
+      })
+      .catch((e) => ativo && setError(mensagemErro(e, "Falha ao consultar os dados.")))
+      .finally(() => ativo && setBusy(false));
+    return () => {
+      ativo = false;
+    };
+  }, [endpoint, reloadKey]);
+
+  const reload = useCallback(() => {
+    setBusy(true);
+    setReloadKey((n) => n + 1);
+  }, []);
+
+  const filtered = useMemo(() => {
+    const termo = search.trim().toLowerCase();
+    if (!termo) return rows;
+    return rows.filter((r) => JSON.stringify(r).toLowerCase().includes(termo));
+  }, [rows, search]);
+
+  async function open(record) {
+    if (!record) {
+      setEditing(null);
+      setForm({ ...defaults });
+      setDialog(true);
+      return;
+    }
+    // Relê o registro para não editar dados desatualizados da listagem.
+    try {
+      const { data } = await api.get(`${endpoint}/${record.id}`);
+      setEditing(record.id);
+      setForm({ ...data });
+      setDialog(true);
+    } catch (e) {
+      toast.current?.show({
+        severity: "error",
+        summary: "Erro",
+        detail: mensagemErro(e, "Não foi possível carregar o registro."),
+      });
+    }
   }
+
   async function save(e) {
     e.preventDefault();
     setSaving(true);
@@ -75,39 +106,97 @@ export default function MasterDataCrud({
         summary: "Salvo",
         detail: "Registro salvo com sucesso.",
       });
-      await load();
-    } catch (e) {
+      reload();
+    } catch (err) {
       toast.current?.show({
         severity: "error",
         summary: "Erro",
-        detail: e.response?.data?.mensagem || "Não foi possível salvar.",
+        detail: mensagemErro(err, "Não foi possível salvar."),
       });
     } finally {
       setSaving(false);
     }
   }
-  function deactivate(record) {
+
+  /**
+   * Inativar usa DELETE (inativação lógica no servidor) e reativar usa PUT
+   * { ativo: true }. Ambos exigem confirmação e recarregam a lista do servidor.
+   */
+  function alterarStatus(record, ativar) {
+    const nome = record.nome || record.razao_social;
     confirmDialog({
-      message: `Inativar ${record.nome || record.razao_social}?`,
-      header: "Confirmar inativação",
+      message: ativar
+        ? `Reativar ${nome}?`
+        : `Inativar ${nome}? O registro continua no histórico e pode ser reativado.`,
+      header: ativar ? "Confirmar reativação" : "Confirmar inativação",
       icon: "pi pi-exclamation-triangle",
-      acceptLabel: "Inativar",
+      acceptLabel: ativar ? "Reativar" : "Inativar",
       rejectLabel: "Cancelar",
       accept: async () => {
         try {
-          await api.delete(`${endpoint}/${record.id}`);
-          toast.current?.show({ severity: "success", summary: "Inativado" });
-          await load();
+          if (ativar) await api.put(`${endpoint}/${record.id}`, { ativo: true });
+          else await api.delete(`${endpoint}/${record.id}`);
+          toast.current?.show({ severity: "success", summary: ativar ? "Reativado" : "Inativado" });
+          reload();
         } catch (e) {
           toast.current?.show({
             severity: "error",
             summary: "Erro",
-            detail: e.response?.data?.mensagem || "Falha na inativação.",
+            detail: mensagemErro(e, ativar ? "Falha na reativação." : "Falha na inativação."),
           });
         }
       },
     });
   }
+
+  const setCampo = (name, value) => setForm((v) => ({ ...v, [name]: value }));
+
+  function renderCampo(f) {
+    if (f.type === "select")
+      return (
+        <Dropdown
+          value={form[f.name] ?? null}
+          options={f.options || []}
+          optionLabel="label"
+          optionValue="value"
+          optionDisabled="disabled"
+          onChange={(e) => setCampo(f.name, e.value)}
+          placeholder="Selecione"
+          className="w-full"
+          required={f.required}
+        />
+      );
+    if (f.type === "boolean")
+      return (
+        <InputSwitch
+          checked={Boolean(form[f.name])}
+          onChange={(e) => setCampo(f.name, e.value)}
+        />
+      );
+    if (f.type === "number")
+      return (
+        <InputNumber
+          value={form[f.name] == null ? null : Number(form[f.name])}
+          onValueChange={(e) => setCampo(f.name, e.value ?? null)}
+          min={f.min}
+          minFractionDigits={0}
+          maxFractionDigits={f.integer ? 0 : 2}
+          useGrouping={false}
+          placeholder={f.placeholder}
+          className="w-full"
+          required={f.required}
+        />
+      );
+    return (
+      <InputText
+        value={form[f.name] ?? ""}
+        onChange={(e) => setCampo(f.name, e.target.value)}
+        required={f.required}
+        className="w-full"
+      />
+    );
+  }
+
   return (
     <div className="system-page master-data">
       <Toast ref={toast} />
@@ -118,11 +207,7 @@ export default function MasterDataCrud({
           <p>Cadastros reais, isolados por empresa.</p>
         </div>
         {canEdit && (
-          <Button
-            label="Novo cadastro"
-            icon="pi pi-plus"
-            onClick={() => open(null)}
-          />
+          <Button label="Novo cadastro" icon="pi pi-plus" onClick={() => open(null)} />
         )}
       </div>
       <div className="page-card">
@@ -137,13 +222,13 @@ export default function MasterDataCrud({
             label="Atualizar"
             icon="pi pi-refresh"
             outlined
-            onClick={load}
+            onClick={reload}
             loading={busy}
           />
         </div>
         {error && (
           <div role="alert" className="master-error">
-            {error} <Button label="Tentar novamente" text onClick={load} />
+            {error} <Button label="Tentar novamente" text onClick={reload} />
           </div>
         )}
         <DataTable
@@ -178,21 +263,26 @@ export default function MasterDataCrud({
               header="Ações"
               body={(r) => (
                 <div className="master-actions">
-                  <Button
-                    icon="pi pi-pencil"
-                    aria-label="Editar"
-                    text
-                    onClick={() => open(r)}
-                  />
-                  {r.ativo && (
+                  <Button icon="pi pi-pencil" aria-label="Editar" text onClick={() => open(r)} />
+                  {r.ativo ? (
                     <Button
                       icon="pi pi-ban"
                       aria-label="Inativar"
+                      tooltip="Inativar"
                       severity="danger"
                       text
-                      onClick={() => deactivate(r)}
+                      onClick={() => alterarStatus(r, false)}
                     />
-                  )}{" "}
+                  ) : (
+                    <Button
+                      icon="pi pi-replay"
+                      aria-label="Reativar"
+                      tooltip="Reativar"
+                      severity="success"
+                      text
+                      onClick={() => alterarStatus(r, true)}
+                    />
+                  )}
                   {extraAction?.(r)}
                 </div>
               )}
@@ -214,56 +304,12 @@ export default function MasterDataCrud({
                 {f.label}
                 {f.required ? " *" : ""}
               </span>
-              {f.type === "select" ? (
-                <Dropdown
-                  value={form[f.name] ?? null}
-                  options={f.options || []}
-                  optionLabel="label"
-                  optionValue="value"
-                  onChange={(e) =>
-                    setForm((v) => ({ ...v, [f.name]: e.value }))
-                  }
-                  placeholder="Selecione"
-                  className="w-full"
-                  required={f.required}
-                />
-              ) : f.type === "boolean" ? (
-                <InputSwitch
-                  checked={Boolean(form[f.name])}
-                  onChange={(e) =>
-                    setForm((v) => ({ ...v, [f.name]: e.value }))
-                  }
-                />
-              ) : f.type === "number" ? (
-                <InputNumber
-                  value={form[f.name] == null ? null : Number(form[f.name])}
-                  onValueChange={(e) =>
-                    setForm((v) => ({ ...v, [f.name]: e.value }))
-                  }
-                  minFractionDigits={0}
-                  maxFractionDigits={2}
-                  useGrouping={false}
-                  className="w-full"
-                />
-              ) : (
-                <InputText
-                  value={form[f.name] ?? ""}
-                  onChange={(e) =>
-                    setForm((v) => ({ ...v, [f.name]: e.target.value }))
-                  }
-                  required={f.required}
-                  className="w-full"
-                />
-              )}
+              {renderCampo(f)}
+              {f.hint && <small className="master-hint">{f.hint}</small>}
             </label>
           ))}
           <div className="master-actions">
-            <Button
-              label="Cancelar"
-              type="button"
-              outlined
-              onClick={() => setDialog(false)}
-            />
+            <Button label="Cancelar" type="button" outlined onClick={() => setDialog(false)} />
             <Button label="Salvar" type="submit" loading={saving} />
           </div>
         </form>

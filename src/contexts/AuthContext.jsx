@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import authService from "../services/authService";
+import { limparModuloAtivo } from "../services/moduloAtivoStorage";
 
 import { AuthContext } from "./auth-context";
 
@@ -7,67 +8,105 @@ function getToken() {
   return localStorage.getItem("token") || sessionStorage.getItem("token");
 }
 
-export function AuthProvider({ children }) {
-  const [usuario, setUsuario] = useState(null);
-  const [perfil, setPerfil] = useState(null);
-  const [empresa, setEmpresa] = useState(null);
-  const [loading, setLoading] = useState(true);
+// Encerrar a sessão também descarta o módulo ativo da aba.
+function removerToken() {
+  localStorage.removeItem("token");
+  sessionStorage.removeItem("token");
+  limparModuloAtivo();
+}
 
-  const limparSessao = useCallback(() => {
-    localStorage.removeItem("token");
-    sessionStorage.removeItem("token");
-    setUsuario(null);
-    setPerfil(null);
-    setEmpresa(null);
+// Somente 401/403 invalidam a sessão. Falhas de rede ou 5xx são transitórias:
+// o token é mantido e o usuário pode tentar novamente.
+const sessaoInvalida = (error) => [401, 403].includes(error?.response?.status);
+
+export function AuthProvider({ children }) {
+  const [sessao, setSessao] = useState(null);
+  const [loading, setLoading] = useState(() => Boolean(getToken()));
+  const [erroSessao, setErroSessao] = useState("");
+  // Incrementado para reexecutar a carga inicial (botão "Tentar novamente").
+  const [tentativa, setTentativa] = useState(0);
+
+  const aplicarFalha = useCallback((error) => {
+    if (sessaoInvalida(error)) {
+      removerToken();
+      setSessao(null);
+      setErroSessao("");
+    } else {
+      setErroSessao("Não foi possível validar a sessão. Verifique a conexão com o servidor.");
+    }
   }, []);
 
+  useEffect(() => {
+    if (!getToken()) return undefined;
+    let ativo = true;
+    authService
+      .me()
+      .then((dados) => {
+        if (!ativo) return;
+        setSessao(dados);
+        setErroSessao("");
+      })
+      .catch((error) => ativo && aplicarFalha(error))
+      .finally(() => ativo && setLoading(false));
+    return () => {
+      ativo = false;
+    };
+  }, [tentativa, aplicarFalha]);
+
+  /** Usado após o login: valida o token recém-gravado e carrega a sessão. */
   const carregarSessao = useCallback(async () => {
     if (!getToken()) {
-      setUsuario(null);
-      setPerfil(null);
-      setEmpresa(null);
-      setLoading(false);
+      setSessao(null);
       return false;
     }
-
     setLoading(true);
     try {
-      const dados = await authService.me();
-      setUsuario(dados.usuario);
-      setPerfil(dados.perfil);
-      setEmpresa(dados.empresa);
+      setSessao(await authService.me());
+      setErroSessao("");
       return true;
-    } catch {
-      limparSessao();
+    } catch (error) {
+      aplicarFalha(error);
       return false;
     } finally {
       setLoading(false);
     }
-  }, [limparSessao]);
+  }, [aplicarFalha]);
+
+  const tentarNovamente = useCallback(() => {
+    setLoading(true);
+    setErroSessao("");
+    setTentativa((n) => n + 1);
+  }, []);
+
+  /** Reflete na sessão os dados da empresa salvos pelo Administrador. */
+  const atualizarEmpresaSessao = useCallback((empresa) => {
+    setSessao((atual) => (atual ? { ...atual, empresa: { ...atual.empresa, ...empresa } } : atual));
+  }, []);
 
   const logout = useCallback(() => {
-    limparSessao();
-  }, [limparSessao]);
+    removerToken();
+    setSessao(null);
+    setErroSessao("");
+  }, []);
 
-  useEffect(() => {
-    carregarSessao();
-  }, [carregarSessao]);
-
-  const value = useMemo(
-    () => ({
-      usuario,
+  const value = useMemo(() => {
+    const perfil = sessao?.perfil ?? null;
+    return {
+      usuario: sessao?.usuario ?? null,
       perfil,
-      empresa,
+      empresa: sessao?.empresa ?? null,
       loading,
-      authenticated: Boolean(usuario && perfil && empresa),
+      erroSessao,
+      authenticated: Boolean(sessao?.usuario && perfil && sessao?.empresa),
       isAdministrador: perfil?.nome === "Administrador",
       isGestor: perfil?.nome === "Gestor",
       isOperador: perfil?.nome === "Operador",
       carregarSessao,
+      tentarNovamente,
+      atualizarEmpresaSessao,
       logout,
-    }),
-    [usuario, perfil, empresa, loading, carregarSessao, logout],
-  );
+    };
+  }, [sessao, loading, erroSessao, carregarSessao, tentarNovamente, atualizarEmpresaSessao, logout]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

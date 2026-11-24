@@ -9,7 +9,6 @@ export default function Fornecedores() {
         { name: "razao_social", label: "Razão social", required: true },
         { name: "documento", label: "CPF/CNPJ", required: true },
         { name: "contato", label: "Contato" },
-        { name: "ativo", label: "Ativo", type: "boolean" },
       ]}
       columns={[
         { field: "razao_social", header: "Razão social" },

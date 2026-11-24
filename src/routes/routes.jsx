@@ -27,8 +27,6 @@ import DesempenhoVendedor from "../pages/relatorios/DesempenhoVendedor";
 
 import DashboardEstoque from "../pages/estoque/DashboardEstoque";
 import ControleEstoque from "../pages/estoque/ControleEstoque";
-import Entradas from "../pages/estoque/Entradas";
-import Saidas from "../pages/estoque/Saidas";
 import Movimentacoes from "../pages/estoque/Movimentacoes";
 import Inventario from "../pages/estoque/Inventario";
 import Fornecedores from "../pages/estoque/Fornecedores";
@@ -63,6 +61,7 @@ import AppLayout from "../components/layout/AppLayout";
 import PrivateRoute from "./privateRoute";
 import AdminRoute from "./AdminRoute";
 import Parametros from "../pages/configuracoes/Parametros";
+import Empresa from "../pages/configuracoes/Empresa";
 import Usuarios from "../pages/Usuarios";
 import Forbidden from "../pages/errors/Forbidden";
 import NotFound from "../pages/errors/NotFound";
@@ -181,18 +180,24 @@ const router = createBrowserRouter([
           },
 
           {
+            path: "estoque/categorias",
+            element: <Categorias />,
+          },
+
+          {
             path: "estoque/controle",
             element: <ControleEstoque />,
           },
 
+          // Entradas e saídas foram unificadas em Movimentações (filtro de direção).
           {
             path: "estoque/entradas",
-            element: <Entradas />,
+            element: <Navigate to="/app/estoque/movimentacoes?direcao=ENTRADA" replace />,
           },
 
           {
             path: "estoque/saidas",
-            element: <Saidas />,
+            element: <Navigate to="/app/estoque/movimentacoes?direcao=SAIDA" replace />,
           },
 
           {
@@ -287,6 +292,7 @@ const router = createBrowserRouter([
             children: [
               { path: "usuarios", element: <Usuarios /> },
               { path: "configuracoes", element: <Parametros /> },
+              { path: "empresa", element: <Empresa /> },
             ],
           },
           { path: "403", element: <Forbidden /> },
@@ -360,12 +366,12 @@ const router = createBrowserRouter([
 
           {
             path: "entradas",
-            element: <Navigate to="/app/estoque/entradas" replace />,
+            element: <Navigate to="/app/estoque/movimentacoes?direcao=ENTRADA" replace />,
           },
 
           {
             path: "saidas",
-            element: <Navigate to="/app/estoque/saidas" replace />,
+            element: <Navigate to="/app/estoque/movimentacoes?direcao=SAIDA" replace />,
           },
 
           {

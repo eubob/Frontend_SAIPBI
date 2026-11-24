@@ -1,7 +1,5 @@
 import {
-  ArrowDownToLine,
   ArrowLeftRight,
-  ArrowUpFromLine,
   BarChart3,
   Boxes,
   CirclePlus,
@@ -88,16 +86,15 @@ export const NAVIGATION = {
       },
       { label: "Produtos", icon: Package, path: "/app/estoque/produtos" },
       {
+        label: "Categorias",
+        icon: ClipboardList,
+        path: "/app/estoque/categorias",
+      },
+      {
         label: "Controle de Estoque",
         icon: Boxes,
         path: "/app/estoque/controle",
       },
-      {
-        label: "Entradas",
-        icon: ArrowDownToLine,
-        path: "/app/estoque/entradas",
-      },
-      { label: "Saídas", icon: ArrowUpFromLine, path: "/app/estoque/saidas" },
       {
         label: "Movimentações",
         icon: ArrowLeftRight,
@@ -113,7 +110,19 @@ export const NAVIGATION = {
   },
 };
 
-export function getModuleFromPath(pathname) {
-  if (pathname.startsWith("/app/estoque")) return NAVIGATION.estoque;
-  return NAVIGATION.comercial;
+/**
+ * Módulo dono da rota, ou null para páginas compartilhadas (Usuários,
+ * Configurações, Empresa, 403...). Nunca assume um módulo por exclusão.
+ */
+export function moduloDoCaminho(pathname) {
+  return (
+    Object.keys(NAVIGATION).find(
+      (id) => pathname === `/app/${id}` || pathname.startsWith(`/app/${id}/`),
+    ) || null
+  );
+}
+
+/** Link para página compartilhada preservando o módulo de origem (?modulo=). */
+export function comModulo(path, moduloId) {
+  return moduloId ? `${path}?modulo=${encodeURIComponent(moduloId)}` : path;
 }

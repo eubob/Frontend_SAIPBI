@@ -1256,3 +1256,33 @@
   }
 } 
 
+
+/* =========================
+   ESTADOS (dados reais)
+========================= */
+
+.page-muted {
+  padding: 1rem;
+  color: #667085;
+}
+
+.recurso-indisponivel {
+  display: flex;
+  gap: 0.9rem;
+  align-items: flex-start;
+  padding: 1.25rem;
+  color: #344054;
+}
+
+.recurso-indisponivel p {
+  margin: 0.3rem 0;
+}
+
+.recurso-indisponivel small {
+  color: #667085;
+}
+
+.page-table td.num,
+.page-table th.num {
+  text-align: right;
+}

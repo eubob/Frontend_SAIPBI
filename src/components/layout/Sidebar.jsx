@@ -1,14 +1,15 @@
 import { LayoutGrid, Settings, Users } from "lucide-react";
-import { NavLink, useLocation } from "react-router-dom";
-import { getModuleFromPath } from "../../config/navigation";
+import { NavLink } from "react-router-dom";
+import { comModulo } from "../../config/navigation";
 import { PERMISSIONS } from "../../config/permissions";
 import usePermissions from "../../hooks/usePermissions";
+import useModuloAtivo from "../../hooks/useModuloAtivo";
+
+const linkClasse = ({ isActive }) => `sidebar-link ${isActive ? "active" : ""}`;
 
 export default function Sidebar() {
-  const location = useLocation();
   const { can } = usePermissions();
-  const modulo = getModuleFromPath(location.pathname);
-  const items = can(modulo.permission) ? modulo.items : [];
+  const { id, modulo } = useModuloAtivo();
 
   return (
     <aside className="sidebar">
@@ -22,54 +23,47 @@ export default function Sidebar() {
         <span className="sidebar-logo-text">SAIPBI</span>
       </div>
       <div className="sidebar-module-info">
-        <span className="sidebar-module-label">MÓDULO</span>
-        <strong>{modulo.nome}</strong>
-        <small>{modulo.descricao}</small>
+        <span className="sidebar-module-label">{modulo ? "MÓDULO" : "ÁREA"}</span>
+        <strong>{modulo ? modulo.nome : "ADMINISTRAÇÃO"}</strong>
+        <small>{modulo ? modulo.descricao : "Nenhum módulo selecionado"}</small>
       </div>
       <nav
         className="sidebar-nav"
-        aria-label={`Navegação do módulo ${modulo.nome}`}
+        aria-label={modulo ? `Navegação do módulo ${modulo.nome}` : "Navegação administrativa"}
       >
-        {items.map((item) => {
-          const Icon = item.icon;
-          return (
-            <NavLink
-              key={item.path}
-              to={item.path}
-              end={item.end}
-              className={({ isActive }) =>
-                `sidebar-link ${isActive ? "active" : ""}`
-              }
-            >
-              <Icon size={18} strokeWidth={1.8} />
-              <span>{item.label}</span>
-            </NavLink>
-          );
-        })}
+        {modulo ? (
+          modulo.items.map((item) => {
+            const Icon = item.icon;
+            return (
+              <NavLink key={item.path} to={item.path} end={item.end} className={linkClasse}>
+                <Icon size={18} strokeWidth={1.8} />
+                <span>{item.label}</span>
+              </NavLink>
+            );
+          })
+        ) : (
+          <NavLink to="/app" end className={linkClasse}>
+            <LayoutGrid size={18} strokeWidth={1.8} />
+            <span>Selecionar módulo</span>
+          </NavLink>
+        )}
       </nav>
       <div className="sidebar-footer">
-        <NavLink to="/app" className="sidebar-link sidebar-module-switch">
-          <LayoutGrid size={18} />
-          <span>Trocar módulo</span>
-        </NavLink>
+        {modulo && (
+          <NavLink to="/app" end className="sidebar-link sidebar-module-switch">
+            <LayoutGrid size={18} />
+            <span>Trocar módulo</span>
+          </NavLink>
+        )}
+        {/* Páginas compartilhadas levam o módulo de origem na URL. */}
         {can(PERMISSIONS.MANAGE_USERS) && (
-          <NavLink
-            to="/app/usuarios"
-            className={({ isActive }) =>
-              `sidebar-link ${isActive ? "active" : ""}`
-            }
-          >
+          <NavLink to={comModulo("/app/usuarios", id)} className={linkClasse}>
             <Users size={18} />
             <span>Usuários</span>
           </NavLink>
         )}
         {can(PERMISSIONS.MANAGE_SETTINGS) && (
-          <NavLink
-            to="/app/configuracoes"
-            className={({ isActive }) =>
-              `sidebar-link ${isActive ? "active" : ""}`
-            }
-          >
+          <NavLink to={comModulo("/app/configuracoes", id)} className={linkClasse}>
             <Settings size={18} />
             <span>Configurações</span>
           </NavLink>

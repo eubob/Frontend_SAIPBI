@@ -69,3 +69,14 @@ a {
   color: #2563eb;
   font-weight: 700;
 }
+
+.session-loading {
+  min-height: 100vh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.75rem;
+  padding: 1rem;
+  text-align: center;
+  color: #475467;
+}

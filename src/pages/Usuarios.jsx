@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { FaUserShield } from "react-icons/fa6";
 import { Button } from "primereact/button";
 import { Column } from "primereact/column";
 import { ConfirmDialog, confirmDialog } from "primereact/confirmdialog";
@@ -13,8 +12,11 @@ import { Toast } from "primereact/toast";
 import api from "../services/AxiosInstance";
 import "./Pages.css";
 import "./Usuarios.css";
+import "../components/common/masterData.css";
 
 const vazio = { nome: "", email: "", senha: "", perfil_id: null, ativo: true };
+
+const mensagemErro = (error, padrao) => error.response?.data?.mensagem || padrao;
 
 export default function Usuarios() {
   const toast = useRef(null);
@@ -22,64 +24,71 @@ export default function Usuarios() {
   const [perfis, setPerfis] = useState([]);
   const [busca, setBusca] = useState("");
   const [loading, setLoading] = useState(true);
+  const [erro, setErro] = useState("");
+  const [recarga, setRecarga] = useState(0);
   const [salvando, setSalvando] = useState(false);
   const [dialog, setDialog] = useState(false);
   const [editando, setEditando] = useState(null);
   const [form, setForm] = useState(vazio);
 
-  async function carregar() {
-    setLoading(true);
-    try {
-      const [usuariosResponse, perfisResponse] = await Promise.all([
-        api.get("/usuarios"),
-        api.get("/perfis"),
-      ]);
-      setUsuarios(usuariosResponse.data);
-      setPerfis(perfisResponse.data);
-    } catch (error) {
-      toast.current?.show({
-        severity: "error",
-        summary: "Erro",
-        detail:
-          error.response?.data?.mensagem ||
-          "Não foi possível carregar os usuários.",
-      });
-    } finally {
-      setLoading(false);
-    }
-  }
-
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    carregar();
-  }, []);
+    let ativo = true;
+    Promise.all([api.get("/usuarios"), api.get("/perfis")])
+      .then(([usuariosResponse, perfisResponse]) => {
+        if (!ativo) return;
+        setUsuarios(usuariosResponse.data);
+        setPerfis(perfisResponse.data);
+        setErro("");
+      })
+      .catch((error) => ativo && setErro(mensagemErro(error, "Não foi possível carregar os usuários.")))
+      .finally(() => ativo && setLoading(false));
+    return () => {
+      ativo = false;
+    };
+  }, [recarga]);
+
+  function carregar() {
+    setLoading(true);
+    setRecarga((n) => n + 1);
+  }
 
   function novo() {
     setEditando(null);
     setForm(vazio);
     setDialog(true);
   }
-  function editar(usuario) {
-    setEditando(usuario);
-    setForm({
-      nome: usuario.nome || "",
-      email: usuario.email || "",
-      senha: "",
-      perfil_id: usuario.perfil_id || usuario.perfil?.id || null,
-      ativo: usuario.ativo,
-    });
-    setDialog(true);
+
+  // Relê o usuário no servidor para não editar dados desatualizados da lista.
+  async function editar(linha) {
+    try {
+      const { data: usuario } = await api.get(`/usuarios/${linha.id}`);
+      setEditando(usuario);
+      setForm({
+        nome: usuario.nome || "",
+        email: usuario.email || "",
+        senha: "",
+        perfil_id: usuario.perfil_id || usuario.perfil?.id || null,
+        ativo: usuario.ativo,
+      });
+      setDialog(true);
+    } catch (error) {
+      toast.current?.show({
+        severity: "error",
+        summary: "Erro",
+        detail: mensagemErro(error, "Não foi possível carregar o usuário."),
+      });
+    }
   }
 
   async function salvar(event) {
     event.preventDefault();
     setSalvando(true);
     try {
+      // O status só muda pela ação de ativar/inativar (com confirmação).
       const payload = {
         nome: form.nome.trim(),
         email: form.email.trim(),
         perfil_id: Number(form.perfil_id),
-        ativo: form.ativo,
       };
       if (form.senha) payload.senha = form.senha;
       if (editando) await api.put(`/usuarios/${editando.id}`, payload);
@@ -93,7 +102,7 @@ export default function Usuarios() {
         detail: editando ? "Usuário atualizado." : "Usuário cadastrado.",
       });
       setDialog(false);
-      await carregar();
+      carregar();
     } catch (error) {
       toast.current?.show({
         severity: "error",
@@ -120,7 +129,7 @@ export default function Usuarios() {
           await api.put(`/usuarios/${usuario.id}/status`, {
             ativo: novoStatus,
           });
-          await carregar();
+          carregar();
           toast.current?.show({
             severity: "success",
             summary: "Status atualizado",
@@ -181,7 +190,7 @@ export default function Usuarios() {
       <div className="users-summary">
         <div className="users-summary-card">
           <div className="users-summary-icon">
-            <FaUserShield />
+            <i className="pi pi-shield" aria-hidden="true" />
           </div>
           <div>
             <span>Total de usuários</span>
@@ -212,6 +221,11 @@ export default function Usuarios() {
             />
           </span>
         </div>
+        {erro && (
+          <div role="alert" className="master-error">
+            {erro} <Button label="Tentar novamente" text onClick={carregar} />
+          </div>
+        )}
         <DataTable
           value={usuarios}
           loading={loading}
@@ -219,7 +233,7 @@ export default function Usuarios() {
           rows={10}
           globalFilter={busca}
           globalFilterFields={["nome", "email", "perfil.nome"]}
-          emptyMessage="Nenhum usuário encontrado."
+          emptyMessage={erro ? "Não foi possível carregar." : "Nenhum usuário encontrado."}
           stripedRows
         >
           <Column field="nome" header="Nome" sortable />

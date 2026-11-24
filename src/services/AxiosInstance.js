@@ -1,4 +1,5 @@
 import axios from "axios";
+import { limparModuloAtivo } from "./moduloAtivoStorage";
 
 const api = axios.create({
   baseURL: `${(import.meta.env.VITE_API_URL || "http://localhost:3000").replace(/\/$/, "").replace(/\/api\/v1$/, "")}/api/v1`,
@@ -30,6 +31,7 @@ api.interceptors.response.use(
       // Limpa credenciais inválidas ou expiradas
       localStorage.removeItem("token");
       sessionStorage.removeItem("token");
+      limparModuloAtivo();
 
       // Redireciona para o login apenas se não estiver na tela de login
       if (window.location.pathname !== "/login") {

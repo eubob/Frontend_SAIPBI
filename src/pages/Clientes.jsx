@@ -9,7 +9,6 @@ export default function Clientes() {
         { name: "nome", label: "Nome", required: true },
         { name: "documento", label: "CPF/CNPJ" },
         { name: "contato", label: "Contato" },
-        { name: "ativo", label: "Ativo", type: "boolean" },
       ]}
       columns={[
         { field: "nome", header: "Nome" },
