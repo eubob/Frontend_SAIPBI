@@ -371,3 +371,27 @@
   gap: 0.5rem;
   padding-top: 0.5rem;
 }
+
+/* Listagem: avatar com iniciais + nome e e-mail. */
+.usuario-identidade {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.usuario-avatar.p-avatar {
+  flex-shrink: 0;
+  width: 2.25rem;
+  height: 2.25rem;
+  background: #e8f0fe;
+  color: #1748a0;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+.usuario-avatar.inativo.p-avatar {
+  background: #eef1f5;
+  color: #94a3b8;
+}
+.usuario-identidade .lista-duas-linhas small {
+  overflow-wrap: anywhere;
+}

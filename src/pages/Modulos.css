@@ -408,3 +408,11 @@
     font-size: 25px;
   }
 } 
+.modules-profile-note {
+  margin-top: 10px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: rgba(23, 105, 232, 0.08);
+  color: #344054;
+  font-size: 14px;
+}

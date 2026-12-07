@@ -5,17 +5,20 @@ import { Button } from "primereact/button";
 import useAuth from "../../hooks/useAuth";
 import useModuloAtivo from "../../hooks/useModuloAtivo";
 import { comModulo } from "../../config/navigation";
+import { PERMISSIONS } from "../../config/permissions";
+import usePermissions from "../../hooks/usePermissions";
 
 export default function UserMenu() {
   const menu = useRef(null);
   const navigate = useNavigate();
-  const { usuario, perfil, isAdministrador, logout } = useAuth();
+  const { usuario, perfil, logout } = useAuth();
+  const { can } = usePermissions();
   const { id: moduloId } = useModuloAtivo();
   const items = [
     { label: usuario?.nome || "Usuário", disabled: true },
     { label: perfil?.nome || "Perfil", disabled: true },
     { separator: true },
-    ...(isAdministrador
+    ...(can(PERMISSIONS.MANAGE_COMPANY)
       ? [
           { label: "Empresa", icon: "pi pi-building", command: () => navigate(comModulo("/app/empresa", moduloId)) },
           { separator: true },

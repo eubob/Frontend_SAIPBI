@@ -1,25 +1,28 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "primereact/button";
-import { DataTable } from "primereact/datatable";
-import { Column } from "primereact/column";
 import { Dialog } from "primereact/dialog";
 import { InputText } from "primereact/inputtext";
 import { InputNumber } from "primereact/inputnumber";
 import { Dropdown } from "primereact/dropdown";
 import { InputSwitch } from "primereact/inputswitch";
-import { Tag } from "primereact/tag";
 import { Toast } from "primereact/toast";
 import { ConfirmDialog, confirmDialog } from "primereact/confirmdialog";
 import api from "../../services/AxiosInstance";
-import useAuth from "../../hooks/useAuth";
+import usePermissions from "../../hooks/usePermissions";
+import { PERMISSIONS } from "../../config/permissions";
+import ListaCadastro from "./ListaCadastro";
 import "./masterData.css";
 
 const mensagemErro = (e, padrao) => e.response?.data?.mensagem || padrao;
 
 /**
  * CRUD genérico de cadastros por empresa.
- * Campos `number` aceitam `integer`, `min` e `hint`; valor vazio é enviado como
+ * Campos `number` aceitam `integer`, `min`, `max` e `hint`; valor vazio é enviado como
  * null (usado nas regras de estoque, em que null significa "herdar").
+ * `headerActions` aparece ao lado de "Novo cadastro" para quem pode editar.
+ * A listagem (busca, filtros, cartões no celular) fica em ListaCadastro:
+ * `searchFields`, `filters` e `extraActions(row) → [{ label, icon, onClick }]`
+ * são repassados a ela.
  */
 export default function MasterDataCrud({
   title,
@@ -27,16 +30,20 @@ export default function MasterDataCrud({
   fields,
   columns,
   defaults = {},
-  extraAction,
+  extraActions,
+  headerActions,
+  description,
+  singular = "registro",
+  searchFields,
+  filters,
 }) {
-  const { isAdministrador, isGestor } = useAuth();
-  const canEdit = isAdministrador || isGestor;
+  const { can } = usePermissions();
+  const canEdit = can(PERMISSIONS.MANAGE_MASTER_DATA);
   const toast = useRef(null);
   const [rows, setRows] = useState([]);
   const [busy, setBusy] = useState(true);
   const [error, setError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
-  const [search, setSearch] = useState("");
   const [dialog, setDialog] = useState(false);
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(defaults);
@@ -62,12 +69,6 @@ export default function MasterDataCrud({
     setBusy(true);
     setReloadKey((n) => n + 1);
   }, []);
-
-  const filtered = useMemo(() => {
-    const termo = search.trim().toLowerCase();
-    if (!termo) return rows;
-    return rows.filter((r) => JSON.stringify(r).toLowerCase().includes(termo));
-  }, [rows, search]);
 
   async function open(record) {
     if (!record) {
@@ -179,6 +180,7 @@ export default function MasterDataCrud({
           value={form[f.name] == null ? null : Number(form[f.name])}
           onValueChange={(e) => setCampo(f.name, e.value ?? null)}
           min={f.min}
+          max={f.max}
           minFractionDigits={0}
           maxFractionDigits={f.integer ? 0 : 2}
           useGrouping={false}
@@ -204,94 +206,51 @@ export default function MasterDataCrud({
       <div className="page-header">
         <div>
           <h1>{title}</h1>
-          <p>Cadastros reais, isolados por empresa.</p>
+          <p>
+            {description}
+            {!canEdit && " Modo consulta: seu perfil não altera cadastros."}
+          </p>
         </div>
         {canEdit && (
-          <Button label="Novo cadastro" icon="pi pi-plus" onClick={() => open(null)} />
+          <div className="master-header-actions">
+            {headerActions}
+            <Button label={`Cadastrar ${singular}`} icon="pi pi-plus" onClick={() => open(null)} />
+          </div>
         )}
       </div>
       <div className="page-card">
-        <div className="master-toolbar">
-          <InputText
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-            placeholder="Pesquisar..."
-            aria-label="Pesquisar registros"
-          />
-          <Button
-            label="Atualizar"
-            icon="pi pi-refresh"
-            outlined
-            onClick={reload}
-            loading={busy}
-          />
-        </div>
         {error && (
           <div role="alert" className="master-error">
             {error} <Button label="Tentar novamente" text onClick={reload} />
           </div>
         )}
-        <DataTable
-          value={filtered}
+        <ListaCadastro
+          value={rows}
           loading={busy}
-          paginator
-          rows={10}
-          rowsPerPageOptions={[10, 20, 50]}
-          emptyMessage="Nenhum registro encontrado."
-          dataKey="id"
-          responsiveLayout="scroll"
-        >
-          {columns.map((c) => (
-            <Column
-              key={c.field}
-              field={c.field}
-              header={c.header}
-              body={
-                c.field === "ativo"
-                  ? (r) => (
-                      <Tag
-                        severity={r.ativo ? "success" : "secondary"}
-                        value={r.ativo ? "Ativo" : "Inativo"}
-                      />
-                    )
-                  : c.body
-              }
-            />
-          ))}
-          {canEdit && (
-            <Column
-              header="Ações"
-              body={(r) => (
-                <div className="master-actions">
-                  <Button icon="pi pi-pencil" aria-label="Editar" text onClick={() => open(r)} />
-                  {r.ativo ? (
-                    <Button
-                      icon="pi pi-ban"
-                      aria-label="Inativar"
-                      tooltip="Inativar"
-                      severity="danger"
-                      text
-                      onClick={() => alterarStatus(r, false)}
-                    />
-                  ) : (
-                    <Button
-                      icon="pi pi-replay"
-                      aria-label="Reativar"
-                      tooltip="Reativar"
-                      severity="success"
-                      text
-                      onClick={() => alterarStatus(r, true)}
-                    />
-                  )}
-                  {extraAction?.(r)}
-                </div>
-              )}
-            />
-          )}
-        </DataTable>
+          columns={columns}
+          searchFields={searchFields || columns.map((c) => c.field).filter((f) => f !== "ativo")}
+          searchPlaceholder={`Buscar ${title.toLowerCase()}...`}
+          filters={filters}
+          entityLabel={singular}
+          onReload={reload}
+          onNew={canEdit ? () => open(null) : undefined}
+          newLabel={`Cadastrar ${singular}`}
+          onRowClick={canEdit ? open : undefined}
+          actions={
+            canEdit
+              ? (r) => [
+                  { label: "Editar", icon: "pi pi-pencil", primary: true, onClick: open },
+                  ...(extraActions?.(r) || []),
+                  r.ativo
+                    ? { label: "Inativar", icon: "pi pi-ban", severity: "danger", onClick: (x) => alterarStatus(x, false) }
+                    : { label: "Reativar", icon: "pi pi-replay", severity: "success", onClick: (x) => alterarStatus(x, true) },
+                ]
+              : undefined
+          }
+        />
       </div>
       <Dialog
-        header={editing ? `Editar ${title}` : `Novo ${title}`}
+        header={editing ? `Editar ${singular}` : `Cadastrar ${singular}`}
         visible={dialog}
         onHide={() => setDialog(false)}
         modal

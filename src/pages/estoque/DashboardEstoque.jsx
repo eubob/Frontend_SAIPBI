@@ -5,6 +5,11 @@ import {
   PackageX,
   ArrowDownToLine,
   ArrowUpFromLine,
+  ArrowLeftRight,
+  Package,
+  Settings,
+  ShoppingBasket,
+  Users,
 } from "lucide-react";
 import {
   ResponsiveContainer,
@@ -20,6 +25,11 @@ import useApi from "../../hooks/useApi";
 import EstadoConsulta from "../../components/common/EstadoConsulta";
 import { dataHora, moeda, numero, quantidades } from "../../utils/formatters";
 import { TIPO_MOVIMENTO } from "./rotulos";
+import AssistenteEstoqueIA from "../../components/estoque/AssistenteEstoqueIA";
+import PainelIA from "../../components/common/PainelIA";
+import usePermissions from "../../hooks/usePermissions";
+import { PERMISSIONS } from "../../config/permissions";
+import { comModulo } from "../../config/navigation";
 import "../Pages.css";
 
 function Metrica({ icon: Icon, cor, titulo, valor, detalhe }) {
@@ -37,20 +47,57 @@ function Metrica({ icon: Icon, cor, titulo, valor, detalhe }) {
   );
 }
 
+/** Atalhos da Visão Geral conforme o perfil; todos levam a consultas reais. */
+function atalhosDoPerfil(can) {
+  const atalhos = [
+    { to: "/app/estoque/controle?status=SEM_ESTOQUE", icon: PackageX, label: "Produtos sem estoque" },
+    { to: "/app/estoque/controle?status=ABAIXO_MINIMO", icon: TriangleAlert, label: "Abaixo do mínimo" },
+    { to: "/app/estoque/movimentacoes?direcao=ENTRADA", icon: ArrowDownToLine, label: "Entradas" },
+    { to: "/app/estoque/movimentacoes?direcao=SAIDA", icon: ArrowUpFromLine, label: "Saídas" },
+    { to: "/app/estoque/produtos", icon: Package, label: can(PERMISSIONS.MANAGE_MASTER_DATA) ? "Gerenciar produtos" : "Consultar produtos" },
+  ];
+  if (can(PERMISSIONS.MANAGE_MASTER_DATA))
+    atalhos.splice(2, 0, { to: "/app/estoque/sugestao-compra", icon: ShoppingBasket, label: "Sugestão de compra" });
+  if (can(PERMISSIONS.MANAGE_USERS))
+    atalhos.push({ to: comModulo("/app/usuarios", "estoque"), icon: Users, label: "Usuários" });
+  if (can(PERMISSIONS.MANAGE_SETTINGS))
+    atalhos.push({ to: comModulo("/app/configuracoes", "estoque"), icon: Settings, label: "Parâmetros de estoque" });
+  return atalhos;
+}
+
 function DashboardEstoque() {
   const { data: r, loading, error, reload } = useApi("/estoque/resumo");
+  const { can } = usePermissions();
+  const gerencial = can(PERMISSIONS.USE_AI);
 
   return (
     <div className="system-page">
       <div className="page-header">
         <div>
-          <h1>Dashboard de Estoque</h1>
+          <h1>{gerencial ? "Dashboard de Estoque" : "Minha Rotina"}</h1>
           <p>
-            Situação atual e movimentações do estoque
+            {gerencial
+              ? "Situação atual e movimentações do estoque"
+              : "Consultas do dia a dia: posição, entradas e saídas do estoque"}
             {r && ` · atualizado em ${dataHora(r.atualizado_em)}`}.
           </p>
         </div>
       </div>
+
+      <nav className="estoque-atalhos" aria-label="Atalhos do estoque">
+        {atalhosDoPerfil(can).map(({ to, icon: Icon, label }) => (
+          <Link key={to} to={to} className="estoque-atalho">
+            <Icon size={16} aria-hidden="true" />
+            <span>{label}</span>
+          </Link>
+        ))}
+        {!gerencial && (
+          <span className="estoque-atalho desabilitado" title="Registro de movimentações previsto na FEAT 03">
+            <ArrowLeftRight size={16} aria-hidden="true" />
+            <span>Registrar movimentação (planejado)</span>
+          </span>
+        )}
+      </nav>
 
       <EstadoConsulta loading={loading && !r} error={error} onRetry={reload} />
 
@@ -86,6 +133,12 @@ function DashboardEstoque() {
               detalhe="produtos indisponíveis"
             />
           </div>
+
+          {gerencial && (
+            <PainelIA titulo="Assistente de Estoque com IA" rotuloBotao="Abrir assistente de estoque com IA">
+              <AssistenteEstoqueIA />
+            </PainelIA>
+          )}
 
           <div className="module-dashboard-grid">
             <div className="page-card module-chart-card">

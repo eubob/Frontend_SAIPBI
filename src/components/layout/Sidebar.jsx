@@ -1,6 +1,6 @@
-import { LayoutGrid, Settings, Users } from "lucide-react";
+import { LayoutGrid, Settings, ShieldCheck, Users } from "lucide-react";
 import { NavLink } from "react-router-dom";
-import { comModulo } from "../../config/navigation";
+import { comModulo, itensDoModulo } from "../../config/navigation";
 import { PERMISSIONS } from "../../config/permissions";
 import usePermissions from "../../hooks/usePermissions";
 import useModuloAtivo from "../../hooks/useModuloAtivo";
@@ -8,8 +8,9 @@ import useModuloAtivo from "../../hooks/useModuloAtivo";
 const linkClasse = ({ isActive }) => `sidebar-link ${isActive ? "active" : ""}`;
 
 export default function Sidebar() {
-  const { can } = usePermissions();
+  const { can, profileName } = usePermissions();
   const { id, modulo } = useModuloAtivo();
+  const itens = modulo ? itensDoModulo(id, profileName) : [];
 
   return (
     <aside className="sidebar">
@@ -32,12 +33,20 @@ export default function Sidebar() {
         aria-label={modulo ? `Navegação do módulo ${modulo.nome}` : "Navegação administrativa"}
       >
         {modulo ? (
-          modulo.items.map((item) => {
+          itens.map((item) => {
             const Icon = item.icon;
+            const tag = item.demo ? "Demo" : item.planejado ? "Planejado" : null;
             return (
-              <NavLink key={item.path} to={item.path} end={item.end} className={linkClasse}>
+              <NavLink
+                key={item.path}
+                to={item.path}
+                end={item.end}
+                className={linkClasse}
+                title={tag ? `${item.label} (${tag.toLowerCase()})` : undefined}
+              >
                 <Icon size={18} strokeWidth={1.8} />
                 <span>{item.label}</span>
+                {tag && <small className="sidebar-link-tag">{tag}</small>}
               </NavLink>
             );
           })
@@ -60,6 +69,12 @@ export default function Sidebar() {
           <NavLink to={comModulo("/app/usuarios", id)} className={linkClasse}>
             <Users size={18} />
             <span>Usuários</span>
+          </NavLink>
+        )}
+        {can(PERMISSIONS.VIEW_AUDIT) && (
+          <NavLink to={comModulo("/app/auditoria", id)} className={linkClasse}>
+            <ShieldCheck size={18} />
+            <span>Auditoria</span>
           </NavLink>
         )}
         {can(PERMISSIONS.MANAGE_SETTINGS) && (

@@ -1,0 +1,24 @@
+.movimentacoes-movimento {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+}
+.movimentacoes-movimento .p-tag {
+  flex-shrink: 0;
+  font-size: 0.7rem;
+  padding: 0.1rem 0.5rem;
+}
+.movimentacoes-mais { color: #15803d; }
+.movimentacoes-menos { color: #b42318; }
+.movimentacoes-saldo { white-space: nowrap; color: #475569; }
+.movimentacoes-saldo i { font-size: 0.7rem; color: #94a3b8; }
+.movimentacoes-saldo strong { color: #172033; }
+.movimentacoes-periodo { flex-basis: 240px; }
+.movimentacoes-periodo .p-inputtext { min-width: 0; }
+
+@media (max-width: 768px) {
+  .movimentacoes-periodo { order: 2; flex: 1 1 100%; }
+  .movimentacoes-limpar { order: 4; }
+  .movimentacoes-movimento { justify-content: flex-end; }
+}

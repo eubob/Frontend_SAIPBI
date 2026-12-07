@@ -25,6 +25,9 @@ import {
 
 import './Dashboard.css';
 import RelatorioIA from "./RelatorioIA";
+import PainelIA from "../common/PainelIA";
+import usePermissions from "../../hooks/usePermissions";
+import { PERMISSIONS } from "../../config/permissions";
 
 const faturamento = [
   { dia: '01/10', valor: 1200 },
@@ -146,6 +149,7 @@ function MetricCard({ icon: Icon, type, title, value, growth }) {
 }
 
 function Dashboard() {
+  const { can } = usePermissions();
   return (
     <div className="dashboard-page">
       <div className="page-header">
@@ -153,10 +157,6 @@ function Dashboard() {
           <h1>Dashboard</h1>
           <p>Visão geral do desempenho comercial da sua empresa.</p>
         </div>
-
-        <section className="dashboard-ai-section">
-          <RelatorioIA />
-        </section>
 
         <div className="dashboard-period">
           <CalendarDays size={15} />
@@ -410,6 +410,13 @@ function Dashboard() {
           </div>
         </article>
       </section>
+
+      {/* A API de IA aceita somente Administrador e Gestor. */}
+      {can(PERMISSIONS.USE_AI) && (
+        <PainelIA titulo="Relatório Inteligente Comercial" rotuloBotao="Abrir relatório com IA">
+          <RelatorioIA />
+        </PainelIA>
+      )}
     </div>
   );
 }

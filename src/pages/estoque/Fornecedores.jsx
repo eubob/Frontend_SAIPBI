@@ -4,6 +4,8 @@ export default function Fornecedores() {
     <MasterDataCrud
       title="Fornecedores"
       endpoint="/fornecedores"
+      description="Fornecedores vinculados aos produtos e usados nas compras."
+      singular="fornecedor"
       defaults={{ razao_social: "", documento: "", contato: "", ativo: true }}
       fields={[
         { name: "razao_social", label: "Razão social", required: true },
@@ -11,7 +13,7 @@ export default function Fornecedores() {
         { name: "contato", label: "Contato" },
       ]}
       columns={[
-        { field: "razao_social", header: "Razão social" },
+        { field: "razao_social", header: "Fornecedor", primary: true },
         { field: "documento", header: "Documento" },
         { field: "contato", header: "Contato" },
         { field: "ativo", header: "Status" },

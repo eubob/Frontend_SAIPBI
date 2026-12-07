@@ -1,0 +1,118 @@
+.alertas-contador {
+  position: absolute;
+  top: 2px;
+  right: 1px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border: 2px solid #fff;
+  border-radius: 999px;
+  background: #f59e0b;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 13px;
+  text-align: center;
+}
+.alertas-contador.alta { background: #dc2626; }
+
+.alertas-painel { width: min(380px, calc(100vw - 24px)); }
+.alertas-painel .p-overlaypanel-content { padding: 0; }
+
+.alertas-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px 16px 10px;
+  border-bottom: 1px solid #e5e9f0;
+}
+.alertas-topo strong { font-size: 15px; color: #172033; }
+.alertas-topo button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: #1748a0;
+  font-size: 12px;
+  cursor: pointer;
+}
+.alertas-topo button:hover { background: #f1f5f9; }
+
+.alertas-lista {
+  max-height: min(420px, 60vh);
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.alerta-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 10px;
+  border: 0;
+  border-radius: 8px;
+  background: #f7faff;
+  color: #1f2937;
+  text-align: left;
+  cursor: pointer;
+}
+.alertas-lista li + li { margin-top: 4px; }
+.alerta-item:hover { background: #eef4ff; }
+.alerta-item:focus-visible { outline: 2px solid #1769e8; outline-offset: 1px; }
+.alerta-item.lido { background: #fff; }
+.alerta-item.lido strong { font-weight: 600; color: #475569; }
+.alerta-item > svg { margin-top: 2px; flex-shrink: 0; color: #94a3b8; }
+
+.alerta-marca {
+  flex-shrink: 0;
+  width: 9px;
+  height: 9px;
+  margin-top: 5px;
+  border-radius: 50%;
+  background: #3b82f6;
+}
+.alerta-item.alta .alerta-marca { background: #dc2626; }
+.alerta-item.media .alerta-marca { background: #f59e0b; }
+
+.alerta-texto { display: flex; flex: 1; flex-direction: column; gap: 2px; min-width: 0; }
+.alerta-texto strong { font-size: 13.5px; }
+.alerta-texto small { color: #475569; font-size: 12.5px; line-height: 1.4; overflow-wrap: anywhere; }
+.alerta-meta { color: #94a3b8; font-size: 11px; }
+
+.alertas-vazio,
+.alertas-erro {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 18px 16px;
+  font-size: 13px;
+}
+.alertas-vazio { color: #1d6b38; }
+.alertas-erro { color: #b91c1c; }
+
+.alertas-rodape {
+  margin: 0;
+  padding: 8px 16px 12px;
+  border-top: 1px solid #e5e9f0;
+  color: #94a3b8;
+  font-size: 11px;
+}
+
+/* Em telas estreitas o painel ocupa a largura toda, sem a seta de ancoragem. */
+@media (max-width: 480px) {
+  .alertas-painel.p-overlaypanel {
+    left: 12px !important;
+    right: 12px;
+    width: auto;
+  }
+  .alertas-painel.p-overlaypanel::before,
+  .alertas-painel.p-overlaypanel::after { display: none; }
+}

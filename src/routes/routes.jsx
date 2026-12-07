@@ -30,6 +30,9 @@ import ControleEstoque from "../pages/estoque/ControleEstoque";
 import Movimentacoes from "../pages/estoque/Movimentacoes";
 import Inventario from "../pages/estoque/Inventario";
 import Fornecedores from "../pages/estoque/Fornecedores";
+import SugestaoCompra from "../pages/estoque/SugestaoCompra";
+import Compras from "../pages/estoque/Compras";
+import ImportarProdutos from "../pages/estoque/ImportarProdutos";
 
 // =========================
 // FINANCEIRO
@@ -60,11 +63,19 @@ import RelatoriosRH from "../pages/rh/RelatoriosRH";
 import AppLayout from "../components/layout/AppLayout";
 import PrivateRoute from "./privateRoute";
 import AdminRoute from "./AdminRoute";
+import RequirePermission from "./RequirePermission";
+import { PERMISSIONS } from "../config/permissions";
 import Parametros from "../pages/configuracoes/Parametros";
 import Empresa from "../pages/configuracoes/Empresa";
+import Auditoria from "../pages/Auditoria";
 import Usuarios from "../pages/Usuarios";
 import Forbidden from "../pages/errors/Forbidden";
 import NotFound from "../pages/errors/NotFound";
+
+// Protege o acesso direto pela URL com a mesma capacidade usada no menu.
+const guard = (permission, element) => (
+  <RequirePermission permission={permission}>{element}</RequirePermission>
+);
 
 const router = createBrowserRouter([
   // =========================
@@ -113,56 +124,56 @@ const router = createBrowserRouter([
 
           {
             path: "comercial",
-            element: <Dashboard />,
+            element: guard(PERMISSIONS.VIEW_MANAGEMENT_DEMOS, <Dashboard />),
           },
 
           {
             path: "comercial/vendas",
-            element: <Vendas />,
+            element: guard(PERMISSIONS.VIEW_MANAGEMENT_DEMOS, <Vendas />),
           },
 
           {
             path: "comercial/nova-venda",
-            element: <NovaVenda />,
+            element: guard(PERMISSIONS.VIEW_MANAGEMENT_DEMOS, <NovaVenda />),
           },
 
           {
             path: "comercial/clientes",
-            element: <Clientes />,
+            element: guard(PERMISSIONS.VIEW_MASTER_DATA, <Clientes />),
           },
 
           {
             path: "comercial/vendedores",
-            element: <Vendedores />,
+            element: guard(PERMISSIONS.VIEW_MANAGEMENT_DEMOS, <Vendedores />),
           },
 
           {
             path: "comercial/pedidos",
-            element: <Pedidos />,
+            element: guard(PERMISSIONS.VIEW_MANAGEMENT_DEMOS, <Pedidos />),
           },
 
           {
             path: "comercial/categorias",
-            element: <Categorias />,
+            element: guard(PERMISSIONS.VIEW_MASTER_DATA, <Categorias />),
           },
           {
             path: "comercial/produtos",
-            element: <Produtos />,
+            element: guard(PERMISSIONS.VIEW_MASTER_DATA, <Produtos />),
           },
 
           {
             path: "comercial/relatorios",
-            element: <Relatorios />,
+            element: guard(PERMISSIONS.VIEW_MANAGEMENT_DEMOS, <Relatorios />),
           },
 
           {
             path: "comercial/relatorios/vendas-periodo",
-            element: <VendasPeriodo />,
+            element: guard(PERMISSIONS.VIEW_MANAGEMENT_DEMOS, <VendasPeriodo />),
           },
 
           {
             path: "comercial/relatorios/desempenho-vendedor",
-            element: <DesempenhoVendedor />,
+            element: guard(PERMISSIONS.VIEW_MANAGEMENT_DEMOS, <DesempenhoVendedor />),
           },
 
           // =========================
@@ -171,22 +182,27 @@ const router = createBrowserRouter([
 
           {
             path: "estoque",
-            element: <DashboardEstoque />,
+            element: guard(PERMISSIONS.VIEW_STOCK, <DashboardEstoque />),
           },
 
           {
             path: "estoque/produtos",
-            element: <Produtos />,
+            element: guard(PERMISSIONS.VIEW_MASTER_DATA, <Produtos />),
+          },
+
+          {
+            path: "estoque/produtos/importar",
+            element: guard(PERMISSIONS.MANAGE_MASTER_DATA, <ImportarProdutos />),
           },
 
           {
             path: "estoque/categorias",
-            element: <Categorias />,
+            element: guard(PERMISSIONS.VIEW_MASTER_DATA, <Categorias />),
           },
 
           {
             path: "estoque/controle",
-            element: <ControleEstoque />,
+            element: guard(PERMISSIONS.VIEW_STOCK, <ControleEstoque />),
           },
 
           // Entradas e saídas foram unificadas em Movimentações (filtro de direção).
@@ -201,18 +217,28 @@ const router = createBrowserRouter([
           },
 
           {
+            path: "estoque/sugestao-compra",
+            element: guard(PERMISSIONS.MANAGE_MASTER_DATA, <SugestaoCompra />),
+          },
+
+          {
+            path: "estoque/compras",
+            element: guard(PERMISSIONS.VIEW_STOCK, <Compras />),
+          },
+
+          {
             path: "estoque/movimentacoes",
-            element: <Movimentacoes />,
+            element: guard(PERMISSIONS.VIEW_STOCK, <Movimentacoes />),
           },
 
           {
             path: "estoque/inventario",
-            element: <Inventario />,
+            element: guard(PERMISSIONS.VIEW_STOCK, <Inventario />),
           },
 
           {
             path: "estoque/fornecedores",
-            element: <Fornecedores />,
+            element: guard(PERMISSIONS.VIEW_MASTER_DATA, <Fornecedores />),
           },
 
           // =========================
@@ -221,32 +247,32 @@ const router = createBrowserRouter([
 
           {
             path: "financeiro",
-            element: <DashboardFinanceiro />,
+            element: guard(PERMISSIONS.VIEW_MANAGEMENT_DEMOS, <DashboardFinanceiro />),
           },
 
           {
             path: "financeiro/contas-pagar",
-            element: <ContasPagar />,
+            element: guard(PERMISSIONS.VIEW_MANAGEMENT_DEMOS, <ContasPagar />),
           },
 
           {
             path: "financeiro/contas-receber",
-            element: <ContasReceber />,
+            element: guard(PERMISSIONS.VIEW_MANAGEMENT_DEMOS, <ContasReceber />),
           },
 
           {
             path: "financeiro/fluxo-caixa",
-            element: <FluxoCaixa />,
+            element: guard(PERMISSIONS.VIEW_MANAGEMENT_DEMOS, <FluxoCaixa />),
           },
 
           {
             path: "financeiro/lancamentos",
-            element: <Lancamentos />,
+            element: guard(PERMISSIONS.VIEW_MANAGEMENT_DEMOS, <Lancamentos />),
           },
 
           {
             path: "financeiro/relatorios",
-            element: <RelatoriosFinanceiros />,
+            element: guard(PERMISSIONS.VIEW_MANAGEMENT_DEMOS, <RelatoriosFinanceiros />),
           },
 
           // =========================
@@ -255,32 +281,32 @@ const router = createBrowserRouter([
 
           {
             path: "rh",
-            element: <DashboardRH />,
+            element: guard(PERMISSIONS.VIEW_MANAGEMENT_DEMOS, <DashboardRH />),
           },
 
           {
             path: "rh/colaboradores",
-            element: <Colaboradores />,
+            element: guard(PERMISSIONS.VIEW_MANAGEMENT_DEMOS, <Colaboradores />),
           },
 
           {
             path: "rh/departamentos",
-            element: <Departamentos />,
+            element: guard(PERMISSIONS.VIEW_MANAGEMENT_DEMOS, <Departamentos />),
           },
 
           {
             path: "rh/cargos",
-            element: <Cargos />,
+            element: guard(PERMISSIONS.VIEW_MANAGEMENT_DEMOS, <Cargos />),
           },
 
           {
             path: "rh/controle-pessoal",
-            element: <ControlePessoal />,
+            element: guard(PERMISSIONS.VIEW_MANAGEMENT_DEMOS, <ControlePessoal />),
           },
 
           {
             path: "rh/relatorios",
-            element: <RelatoriosRH />,
+            element: guard(PERMISSIONS.VIEW_MANAGEMENT_DEMOS, <RelatoriosRH />),
           },
 
           // =========================
@@ -294,6 +320,10 @@ const router = createBrowserRouter([
               { path: "configuracoes", element: <Parametros /> },
               { path: "empresa", element: <Empresa /> },
             ],
+          },
+          {
+            path: "auditoria",
+            element: guard(PERMISSIONS.VIEW_AUDIT, <Auditoria />),
           },
           { path: "403", element: <Forbidden /> },
 

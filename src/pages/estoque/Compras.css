@@ -1,0 +1,37 @@
+.compras-previsao {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.compras-previsao .p-tag { font-size: 0.7rem; padding: 0.1rem 0.5rem; }
+
+.compras-detalhe ul { margin: 0; padding-left: 18px; }
+.compras-detalhe li { margin: 3px 0; font-size: 13px; }
+.compras-detalhe small { color: #64748b; }
+.compras-obs { margin: 6px 0 0; color: #64748b; font-size: 12px; }
+
+.compras-aviso {
+  margin-bottom: 16px;
+  padding: 12px 14px;
+  border: 1px solid #bbe5c8;
+  border-radius: 8px;
+  background: #ecfaf0;
+  color: #1d6b38;
+  font-size: 13.5px;
+}
+
+.compras-lista-dialogo { margin: 8px 0 14px; padding-left: 20px; }
+.compras-lista-dialogo li { margin: 4px 0; }
+.compras-campo { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; font-size: 13px; color: #475569; }
+.compras-campo input,
+.compras-campo textarea {
+  padding: 8px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 7px;
+  font: inherit;
+  color: #1f2937;
+}
+.compras-nota { margin: 0; color: #64748b; font-size: 12px; }
+.compras-erro { margin: 10px 0 0; color: #b91c1c; }

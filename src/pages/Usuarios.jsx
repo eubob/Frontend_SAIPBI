@@ -1,8 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import { Avatar } from "primereact/avatar";
 import { Button } from "primereact/button";
-import { Column } from "primereact/column";
 import { ConfirmDialog, confirmDialog } from "primereact/confirmdialog";
-import { DataTable } from "primereact/datatable";
 import { Dialog } from "primereact/dialog";
 import { Dropdown } from "primereact/dropdown";
 import { InputText } from "primereact/inputtext";
@@ -10,6 +9,7 @@ import { Password } from "primereact/password";
 import { Tag } from "primereact/tag";
 import { Toast } from "primereact/toast";
 import api from "../services/AxiosInstance";
+import ListaCadastro from "../components/common/ListaCadastro";
 import "./Pages.css";
 import "./Usuarios.css";
 import "../components/common/masterData.css";
@@ -18,11 +18,21 @@ const vazio = { nome: "", email: "", senha: "", perfil_id: null, ativo: true };
 
 const mensagemErro = (error, padrao) => error.response?.data?.mensagem || padrao;
 
+const iniciais = (nome = "") =>
+  nome
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0].toUpperCase())
+    .join("") || "?";
+
+const COR_PERFIL = { Administrador: "warning", Gestor: "info", Operador: "secondary" };
+
 export default function Usuarios() {
   const toast = useRef(null);
   const [usuarios, setUsuarios] = useState([]);
   const [perfis, setPerfis] = useState([]);
-  const [busca, setBusca] = useState("");
   const [loading, setLoading] = useState(true);
   const [erro, setErro] = useState("");
   const [recarga, setRecarga] = useState(0);
@@ -107,9 +117,7 @@ export default function Usuarios() {
       toast.current?.show({
         severity: "error",
         summary: "Erro",
-        detail:
-          error.response?.data?.mensagem ||
-          "Não foi possível salvar o usuário.",
+        detail: mensagemErro(error, "Não foi possível salvar o usuário."),
       });
     } finally {
       setSalvando(false);
@@ -119,62 +127,61 @@ export default function Usuarios() {
   function confirmarStatus(usuario) {
     const novoStatus = !usuario.ativo;
     confirmDialog({
-      message: `Deseja ${novoStatus ? "ativar" : "inativar"} ${usuario.nome}?`,
-      header: "Confirmar alteração",
+      message: novoStatus
+        ? `Reativar ${usuario.nome}? O acesso ao sistema volta a ser permitido.`
+        : `Inativar ${usuario.nome}? O usuário perde o acesso, mas o histórico é mantido.`,
+      header: novoStatus ? "Confirmar reativação" : "Confirmar inativação",
       icon: "pi pi-exclamation-triangle",
-      acceptLabel: "Confirmar",
+      acceptLabel: novoStatus ? "Reativar" : "Inativar",
       rejectLabel: "Cancelar",
       accept: async () => {
         try {
-          await api.put(`/usuarios/${usuario.id}/status`, {
-            ativo: novoStatus,
-          });
+          await api.put(`/usuarios/${usuario.id}/status`, { ativo: novoStatus });
           carregar();
           toast.current?.show({
             severity: "success",
-            summary: "Status atualizado",
+            summary: novoStatus ? "Usuário reativado" : "Usuário inativado",
           });
         } catch (error) {
           toast.current?.show({
             severity: "error",
             summary: "Erro",
-            detail:
-              error.response?.data?.mensagem ||
-              "Não foi possível alterar o status.",
+            detail: mensagemErro(error, "Não foi possível alterar o status."),
           });
         }
       },
     });
   }
 
-  const perfilTemplate = (row) => (
-    <Tag value={row.perfil?.nome || "-"} severity="info" />
-  );
-  const statusTemplate = (row) => (
-    <Tag
-      value={row.ativo ? "Ativo" : "Inativo"}
-      severity={row.ativo ? "success" : "danger"}
-    />
-  );
-  const acoesTemplate = (row) => (
-    <div className="users-actions">
-      <Button
-        icon="pi pi-pencil"
-        rounded
-        text
-        aria-label={`Editar ${row.nome}`}
-        onClick={() => editar(row)}
-      />
-      <Button
-        icon={row.ativo ? "pi pi-user-minus" : "pi pi-user-plus"}
-        rounded
-        text
-        severity={row.ativo ? "danger" : "success"}
-        aria-label={`Alterar status de ${row.nome}`}
-        onClick={() => confirmarStatus(row)}
-      />
-    </div>
-  );
+  const colunas = [
+    {
+      field: "nome",
+      header: "Usuário",
+      primary: true,
+      body: (row) => (
+        <span className="usuario-identidade">
+          <Avatar
+            label={iniciais(row.nome)}
+            shape="circle"
+            className={row.ativo ? "usuario-avatar" : "usuario-avatar inativo"}
+            aria-hidden="true"
+          />
+          <span className="lista-duas-linhas">
+            <span>{row.nome}</span>
+            <small>{row.email}</small>
+          </span>
+        </span>
+      ),
+    },
+    {
+      field: "perfil.nome",
+      header: "Perfil",
+      body: (row) => (
+        <Tag value={row.perfil?.nome || "—"} severity={COR_PERFIL[row.perfil?.nome]} rounded />
+      ),
+    },
+    { field: "ativo", header: "Status" },
+  ];
 
   return (
     <div className="system-page">
@@ -182,73 +189,46 @@ export default function Usuarios() {
       <ConfirmDialog />
       <div className="page-header">
         <div>
-          <h1>Gestão de Usuários</h1>
-          <p>Administração de contas e perfis da empresa atual.</p>
+          <h1>Usuários</h1>
+          <p>Contas de acesso da empresa e o perfil de cada uma (Administrador, Gestor ou Operador).</p>
         </div>
-        <Button label="Novo Usuário" icon="pi pi-plus" onClick={novo} />
-      </div>
-      <div className="users-summary">
-        <div className="users-summary-card">
-          <div className="users-summary-icon">
-            <i className="pi pi-shield" aria-hidden="true" />
-          </div>
-          <div>
-            <span>Total de usuários</span>
-            <strong>{usuarios.length}</strong>
-          </div>
-        </div>
-        <div className="users-summary-card">
-          <div>
-            <span>Ativos</span>
-            <strong>{usuarios.filter((u) => u.ativo).length}</strong>
-          </div>
-        </div>
-        <div className="users-summary-card">
-          <div>
-            <span>Inativos</span>
-            <strong>{usuarios.filter((u) => !u.ativo).length}</strong>
-          </div>
-        </div>
+        <Button label="Cadastrar usuário" icon="pi pi-plus" onClick={novo} />
       </div>
       <div className="page-card">
-        <div className="table-toolbar">
-          <span className="p-input-icon-left">
-            <i className="pi pi-search" />
-            <InputText
-              value={busca}
-              onChange={(e) => setBusca(e.target.value)}
-              placeholder="Buscar usuários"
-            />
-          </span>
-        </div>
         {erro && (
           <div role="alert" className="master-error">
             {erro} <Button label="Tentar novamente" text onClick={carregar} />
           </div>
         )}
-        <DataTable
+        <ListaCadastro
           value={usuarios}
           loading={loading}
-          paginator
-          rows={10}
-          globalFilter={busca}
-          globalFilterFields={["nome", "email", "perfil.nome"]}
-          emptyMessage={erro ? "Não foi possível carregar." : "Nenhum usuário encontrado."}
-          stripedRows
-        >
-          <Column field="nome" header="Nome" sortable />
-          <Column field="email" header="E-mail" sortable />
-          <Column header="Perfil" body={perfilTemplate} />
-          <Column header="Status" body={statusTemplate} />
-          <Column
-            header="Ações"
-            body={acoesTemplate}
-            style={{ width: "9rem" }}
-          />
-        </DataTable>
+          columns={colunas}
+          searchFields={["nome", "email", "perfil.nome"]}
+          searchPlaceholder="Buscar por nome, e-mail ou perfil..."
+          filters={[
+            {
+              key: "perfil",
+              placeholder: "Perfil",
+              options: perfis.map((p) => ({ label: p.nome, value: p.id })),
+              value: (row) => row.perfil_id ?? row.perfil?.id,
+            },
+          ]}
+          entityLabel="usuário"
+          onReload={carregar}
+          onNew={novo}
+          newLabel="Cadastrar usuário"
+          onRowClick={editar}
+          actions={(row) => [
+            { label: "Editar", icon: "pi pi-pencil", primary: true, onClick: editar },
+            row.ativo
+              ? { label: "Inativar", icon: "pi pi-user-minus", severity: "danger", onClick: confirmarStatus }
+              : { label: "Reativar", icon: "pi pi-user-plus", severity: "success", onClick: confirmarStatus },
+          ]}
+        />
       </div>
       <Dialog
-        header={editando ? "Editar usuário" : "Novo usuário"}
+        header={editando ? "Editar usuário" : "Cadastrar usuário"}
         visible={dialog}
         style={{ width: "min(520px, 92vw)" }}
         modal

@@ -1,6 +1,7 @@
-import { Bell, Menu as MenuIcon, Search } from "lucide-react";
+import { Menu as MenuIcon, Search } from "lucide-react";
 import useAuth from "../../hooks/useAuth";
 import UserMenu from "./UserMenu";
+import AlertasMenu from "./AlertasMenu";
 
 function criarIniciais(nome = "") {
   const partes = nome.trim().split(/\s+/).filter(Boolean);
@@ -40,14 +41,7 @@ export default function Topbar() {
           </strong>
           <span>Empresa atual</span>
         </div>
-        <button
-          type="button"
-          className="notification-button"
-          aria-label="Notificações"
-          title="Notificações"
-        >
-          <Bell size={20} />
-        </button>
+        <AlertasMenu />
         <div className="user-avatar">{criarIniciais(usuario?.nome)}</div>
         <div className="user-info">
           <strong>{usuario?.nome || "Usuário"}</strong>

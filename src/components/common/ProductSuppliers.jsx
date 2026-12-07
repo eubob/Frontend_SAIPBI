@@ -10,7 +10,8 @@ import { Tag } from "primereact/tag";
 import { Toast } from "primereact/toast";
 import { ConfirmDialog, confirmDialog } from "primereact/confirmdialog";
 import api from "../../services/AxiosInstance";
-import useAuth from "../../hooks/useAuth";
+import usePermissions from "../../hooks/usePermissions";
+import { PERMISSIONS } from "../../config/permissions";
 
 const initial = {
   fornecedor_id: null,
@@ -31,8 +32,8 @@ const moeda = (v) =>
 const mensagemErro = (e, padrao) => e.response?.data?.mensagem || padrao;
 
 export default function ProductSuppliers({ product, onClose }) {
-  const { isAdministrador, isGestor } = useAuth();
-  const canEdit = isAdministrador || isGestor;
+  const { can } = usePermissions();
+  const canEdit = can(PERMISSIONS.MANAGE_MASTER_DATA);
   const [rows, setRows] = useState([]);
   const [suppliers, setSuppliers] = useState([]);
   const [form, setForm] = useState(initial);

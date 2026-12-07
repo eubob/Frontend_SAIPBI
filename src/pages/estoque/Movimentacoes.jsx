@@ -1,20 +1,37 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Search } from "lucide-react";
 import { DataTable } from "primereact/datatable";
 import { Column } from "primereact/column";
 import { Button } from "primereact/button";
+import { IconField } from "primereact/iconfield";
+import { InputIcon } from "primereact/inputicon";
+import { InputText } from "primereact/inputtext";
+import { SelectButton } from "primereact/selectbutton";
+import { Dropdown } from "primereact/dropdown";
+import { Calendar } from "primereact/calendar";
+import { Tag } from "primereact/tag";
 import useApi from "../../hooks/useApi";
+import usePermissions from "../../hooks/usePermissions";
+import { PERMISSIONS } from "../../config/permissions";
+import AjusteEstoqueDialog from "../../components/estoque/AjusteEstoqueDialog";
 import EstadoConsulta from "../../components/common/EstadoConsulta";
+import { TABELA_PADRAO, dataLocalISO, isoParaData } from "../../components/common/tabelaPadrao";
 import { dataHora, numero } from "../../utils/formatters";
 import { TIPO_MOVIMENTO } from "./rotulos";
 import "../Pages.css";
+import "../../components/common/ListaCadastro.css";
+import "./Movimentacoes.css";
 
 const POR_PAGINA = 25;
 const DIRECOES = {
-  ENTRADA: { rotulo: "Entrada", classe: "success" },
-  SAIDA: { rotulo: "Saída", classe: "danger" },
+  ENTRADA: { rotulo: "Entrada", severity: "success" },
+  SAIDA: { rotulo: "Saída", severity: "danger" },
 };
+const OPCOES_DIRECAO = [
+  { label: "Todas", value: "" },
+  { label: "Entradas", value: "ENTRADA" },
+  { label: "Saídas", value: "SAIDA" },
+];
 // Origens possíveis em cada direção (ajuste pode somar ou subtrair).
 const ORIGENS_POR_DIRECAO = {
   "": Object.keys(TIPO_MOVIMENTO),
@@ -29,7 +46,9 @@ function descreverOrigem(m) {
     const documento = `${m.origem.documento === "COMPRA" ? "Compra" : "Venda"} #${m.origem.id}`;
     return { titulo: `${tipo} · ${documento}`, detalhe: m.origem.contraparte || "" };
   }
-  return { titulo: tipo, detalhe: m.motivo || "" };
+  // Lançamento manual (ajuste, saldo inicial): motivo e quem lançou.
+  const autor = m.usuario ? `por ${m.usuario.nome}` : "";
+  return { titulo: tipo, detalhe: [m.motivo, autor].filter(Boolean).join(" · ") };
 }
 
 /**
@@ -63,6 +82,8 @@ function Movimentacoes() {
   }, [chave]);
   const { data, loading, error, reload } = useApi("/estoque/movimentacoes", params);
   const produtos = useApi("/produtos");
+  const podeAjustar = usePermissions().can(PERMISSIONS.ADJUST_STOCK);
+  const [ajuste, setAjuste] = useState(null);
 
   // Qualquer mudança de filtro volta para a página 1.
   const atualizar = useCallback(
@@ -93,6 +114,12 @@ function Movimentacoes() {
   const temFiltro = FILTROS.some((f) => filtros[f]);
   const periodoIncompleto = Boolean(filtros.inicio) !== Boolean(filtros.fim);
 
+  const periodo = filtros.inicio ? [isoParaData(filtros.inicio), isoParaData(filtros.fim)] : null;
+  const opcoesProduto = useMemo(
+    () => (produtos.data || []).map((p) => ({ label: `${p.nome} (${p.sku})`, value: String(p.id) })),
+    [produtos.data],
+  );
+
   return (
     <div className="system-page">
       <div className="page-header">
@@ -100,79 +127,108 @@ function Movimentacoes() {
           <h1>Movimentações de Estoque</h1>
           <p>Histórico de entradas e saídas: cada linha mostra a variação e o saldo resultante.</p>
         </div>
+        {podeAjustar && (
+          <Button
+            label="Ajustar estoque"
+            icon="pi pi-sliders-h"
+            onClick={() => setAjuste({ chave: Date.now(), produtoId: filtros.produto_id ? Number(filtros.produto_id) : undefined })}
+          />
+        )}
       </div>
+      {ajuste && (
+        <AjusteEstoqueDialog
+          key={ajuste.chave}
+          produtoId={ajuste.produtoId}
+          onHide={() => setAjuste(null)}
+          onSaved={() => {
+            setAjuste(null);
+            reload();
+          }}
+        />
+      )}
 
       <div className="page-card">
-        <div className="table-toolbar">
-          <div className="page-search">
-            <Search size={16} />
-            <input
-              type="text"
+        <div className="lista-toolbar">
+          <IconField iconPosition="left" className="lista-busca">
+            <InputIcon className="pi pi-search" />
+            <InputText
+              type="search"
               placeholder="Buscar produto ou SKU..."
               value={busca}
               maxLength={100}
               onChange={(e) => setBusca(e.target.value)}
               aria-label="Buscar produto ou SKU"
             />
-          </div>
-          <div className="toolbar-filters">
-            <select
-              value={filtros.direcao}
-              aria-label="Direção"
-              onChange={(e) => {
-                const direcao = e.target.value;
-                const compativel = ORIGENS_POR_DIRECAO[direcao].includes(filtros.tipo);
-                atualizar({ direcao, ...(compativel ? {} : { tipo: "" }) });
-              }}
-            >
-              <option value="">Todas</option>
-              <option value="ENTRADA">Entradas</option>
-              <option value="SAIDA">Saídas</option>
-            </select>
-            <select value={filtros.tipo} aria-label="Origem" onChange={(e) => atualizar({ tipo: e.target.value })}>
-              <option value="">Todas as origens</option>
-              {origens.map((t) => (
-                <option key={t} value={t}>
-                  {TIPO_MOVIMENTO[t].rotulo}
-                </option>
-              ))}
-            </select>
-            <select
-              value={filtros.produto_id}
-              aria-label="Produto"
-              onChange={(e) => atualizar({ produto_id: e.target.value })}
-            >
-              <option value="">Todos os produtos</option>
-              {(produtos.data || []).map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.nome}
-                </option>
-              ))}
-            </select>
-            <input
-              className="date-filter"
-              type="date"
-              value={filtros.inicio}
-              max={filtros.fim || undefined}
-              aria-label="Data inicial"
-              onChange={(e) => atualizar({ inicio: e.target.value })}
+          </IconField>
+          <Button
+            icon="pi pi-refresh"
+            outlined
+            aria-label="Atualizar lista"
+            tooltip="Atualizar"
+            tooltipOptions={{ position: "top" }}
+            onClick={reload}
+            loading={loading}
+            className="lista-recarregar"
+          />
+          <Dropdown
+            value={filtros.tipo || null}
+            options={origens.map((t) => ({ label: TIPO_MOVIMENTO[t].rotulo, value: t }))}
+            onChange={(e) => atualizar({ tipo: e.value ?? "" })}
+            placeholder="Origem"
+            aria-label="Origem"
+            showClear
+            className="lista-filtro"
+          />
+          <Dropdown
+            value={filtros.produto_id || null}
+            options={opcoesProduto}
+            onChange={(e) => atualizar({ produto_id: e.value ?? "" })}
+            placeholder="Produto"
+            aria-label="Produto"
+            filter
+            showClear
+            className="lista-filtro"
+          />
+          <Calendar
+            value={periodo}
+            onChange={(e) => {
+              const [inicio, fim] = e.value || [];
+              // Só filtra com o intervalo completo; limpar remove os dois.
+              if (!e.value) atualizar({ inicio: "", fim: "" });
+              else if (inicio && fim) atualizar({ inicio: dataLocalISO(inicio), fim: dataLocalISO(fim) });
+            }}
+            selectionMode="range"
+            readOnlyInput
+            hideOnRangeSelection
+            showButtonBar
+            showIcon
+            dateFormat="dd/mm/yy"
+            maxDate={new Date()}
+            placeholder="Período"
+            aria-label="Período"
+            className="lista-filtro movimentacoes-periodo"
+          />
+          <SelectButton
+            value={filtros.direcao}
+            options={OPCOES_DIRECAO}
+            allowEmpty={false}
+            onChange={(e) => {
+              if (e.value === null || e.value === undefined) return;
+              const compativel = ORIGENS_POR_DIRECAO[e.value].includes(filtros.tipo);
+              atualizar({ direcao: e.value, ...(compativel ? {} : { tipo: "" }) });
+            }}
+            className="lista-status"
+            aria-label="Direção"
+          />
+          {temFiltro && (
+            <Button
+              label="Limpar filtros"
+              icon="pi pi-filter-slash"
+              text
+              onClick={() => setSearchParams({}, { replace: true })}
+              className="movimentacoes-limpar"
             />
-            <input
-              className="date-filter"
-              type="date"
-              value={filtros.fim}
-              min={filtros.inicio || undefined}
-              aria-label="Data final"
-              onChange={(e) => atualizar({ fim: e.target.value })}
-            />
-            {temFiltro && (
-              <Button
-                label="Limpar filtros"
-                text
-                onClick={() => setSearchParams({}, { replace: true })}
-              />
-            )}
-          </div>
+          )}
         </div>
 
         {periodoIncompleto && (
@@ -181,6 +237,7 @@ function Movimentacoes() {
         <EstadoConsulta loading={false} error={error} onRetry={reload} />
 
         <DataTable
+          {...TABELA_PADRAO}
           value={data?.itens || []}
           lazy
           paginator
@@ -189,53 +246,68 @@ function Movimentacoes() {
           totalRecords={data?.total || 0}
           onPage={(e) => atualizar({ pagina: e.page + 1 })}
           loading={loading}
-          dataKey="id"
-          emptyMessage={error ? "Não foi possível carregar." : "Nenhuma movimentação encontrada."}
-          responsiveLayout="scroll"
+          emptyMessage={
+            <div className="lista-estado">
+              <i className="pi pi-inbox" aria-hidden="true" />
+              <strong>{error ? "Não foi possível carregar." : "Nenhuma movimentação encontrada"}</strong>
+              {temFiltro && !error && (
+                <Button
+                  label="Limpar filtros"
+                  icon="pi pi-times"
+                  text
+                  onClick={() => setSearchParams({}, { replace: true })}
+                />
+              )}
+            </div>
+          }
         >
-          <Column header="Data / Hora" body={(m) => dataHora(m.data_hora)} />
           <Column
             header="Produto"
+            className="lista-col-principal"
             body={(m) => (
-              <>
-                <strong>{m.produto.nome}</strong>
-                <br />
-                <small>{m.produto.sku}</small>
-              </>
+              <span className="lista-duas-linhas">
+                <span>{m.produto.nome}</span>
+                <small>SKU {m.produto.sku}</small>
+              </span>
             )}
           />
+          <Column header="Data / Hora" body={(m) => dataHora(m.data_hora)} />
           <Column
-            header="Direção"
-            body={(m) => (
-              <span className={`status-badge ${DIRECOES[m.direcao].classe}`}>{DIRECOES[m.direcao].rotulo}</span>
-            )}
-          />
-          <Column
-            header="Origem"
+            header="Movimento"
             body={(m) => {
               const o = descreverOrigem(m);
               return (
-                <>
-                  {o.titulo}
-                  {o.detalhe && (
-                    <>
-                      <br />
-                      <small>{o.detalhe}</small>
-                    </>
-                  )}
-                </>
+                <span className="movimentacoes-movimento">
+                  <Tag value={DIRECOES[m.direcao].rotulo} severity={DIRECOES[m.direcao].severity} rounded />
+                  <span className="lista-duas-linhas">
+                    <span>{o.titulo}</span>
+                    {o.detalhe && <small>{o.detalhe}</small>}
+                  </span>
+                </span>
               );
             }}
           />
           <Column
             header="Quantidade"
-            bodyClassName="num"
-            body={(m) => `${m.quantidade > 0 ? "+" : ""}${numero(m.quantidade)} ${m.produto.unidade}`}
+            align="right"
+            body={(m) => (
+              <strong className={m.quantidade > 0 ? "movimentacoes-mais" : "movimentacoes-menos"}>
+                {m.quantidade > 0 ? "+" : ""}
+                {numero(m.quantidade)} {m.produto.unidade}
+              </strong>
+            )}
           />
-          <Column header="Saldo anterior" bodyClassName="num" body={(m) => numero(m.saldo_anterior)} />
-          <Column header="Saldo após" bodyClassName="num" body={(m) => numero(m.saldo_apos)} />
+          <Column
+            header="Saldo"
+            align="right"
+            body={(m) => (
+              <span className="movimentacoes-saldo">
+                {numero(m.saldo_anterior)} <i className="pi pi-arrow-right" aria-label="para" />{" "}
+                <strong>{numero(m.saldo_apos)}</strong>
+              </span>
+            )}
+          />
         </DataTable>
-        {data && <p className="page-muted">{numero(data.total)} movimentação(ões) encontrada(s).</p>}
       </div>
     </div>
   );

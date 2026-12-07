@@ -1,0 +1,108 @@
+.painel-ia-fab {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 1000;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 56px;
+  padding: 0 20px 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #1769e8, #6d4aff);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  box-shadow: 0 8px 24px rgba(23, 105, 232, 0.35);
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+}
+.painel-ia-fab:hover { transform: translateY(-2px); box-shadow: 0 12px 28px rgba(23, 105, 232, 0.45); }
+.painel-ia-fab:focus-visible { outline: 3px solid #93b8f7; outline-offset: 3px; }
+.painel-ia-fab.oculto { opacity: 0; pointer-events: none; }
+
+.painel-ia-fundo {
+  position: fixed;
+  inset: 0;
+  z-index: 1001;
+  background: rgba(15, 23, 42, 0.35);
+}
+
+.painel-ia {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1002;
+  display: flex;
+  flex-direction: column;
+  width: min(560px, 100vw);
+  background: #fff;
+  box-shadow: -8px 0 32px rgba(15, 23, 42, 0.18);
+  transform: translateX(100%);
+  visibility: hidden;
+  transition: transform 0.25s ease, visibility 0s linear 0.25s;
+}
+.painel-ia.aberto {
+  transform: translateX(0);
+  visibility: visible;
+  transition: transform 0.25s ease, visibility 0s;
+}
+.painel-ia:focus { outline: none; }
+
+.painel-ia-topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 16px 20px;
+  border-bottom: 1px solid #e5e9f0;
+}
+.painel-ia-topo h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 16px;
+  color: #172033;
+}
+.painel-ia-topo h2 svg { color: #6d4aff; }
+.painel-ia-fechar {
+  display: inline-flex;
+  padding: 6px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: #475569;
+  cursor: pointer;
+}
+.painel-ia-fechar:hover { background: #f1f5f9; }
+
+.painel-ia-corpo {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 20px 24px;
+}
+
+/* Os cartões de IA viram conteúdo do painel: sem moldura nem título repetido. */
+.painel-ia-corpo > section {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: none;
+}
+.painel-ia-corpo .relatorio-ia-header h2,
+.painel-ia-corpo #titulo-assistente-ia { display: none; }
+.painel-ia-corpo .assistente-conversa { max-height: none; }
+
+@media (max-width: 640px) {
+  .painel-ia { width: 100vw; }
+  .painel-ia-fab { right: 16px; bottom: 16px; width: 56px; padding: 0; justify-content: center; }
+  .painel-ia-fab-texto { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .painel-ia, .painel-ia.aberto, .painel-ia-fab { transition: none; }
+}

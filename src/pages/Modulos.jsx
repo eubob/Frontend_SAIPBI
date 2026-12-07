@@ -1,8 +1,8 @@
 import { useEffect } from "react";
 import { Settings } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { MODULES } from "../config/navigation";
-import { PERMISSIONS } from "../config/permissions";
+import { MODULES, entradaDoModulo } from "../config/navigation";
+import { PERMISSIONS, PROFILE_DESCRIPTIONS } from "../config/permissions";
 import useAuth from "../hooks/useAuth";
 import usePermissions from "../hooks/usePermissions";
 import { limparModuloAtivo } from "../services/moduloAtivoStorage";
@@ -22,8 +22,11 @@ function iniciais(nome = "") {
 export default function Modulos() {
   const navigate = useNavigate();
   const { usuario, perfil } = useAuth();
-  const { can } = usePermissions();
-  const modulos = MODULES.filter((modulo) => can(modulo.permission));
+  const { can, profileName } = usePermissions();
+  // Cada módulo abre na primeira página que o perfil pode usar.
+  const modulos = MODULES.filter((modulo) => can(modulo.permission))
+    .map((modulo) => ({ ...modulo, entrada: entradaDoModulo(modulo.id, profileName) }))
+    .filter((modulo) => modulo.entrada);
   // O portal é o ponto "sem módulo": páginas administrativas abertas daqui
   // usam a área administrativa neutra até um módulo ser escolhido.
   useEffect(() => limparModuloAtivo(), []);
@@ -67,6 +70,11 @@ export default function Modulos() {
           <span className="modules-eyebrow">PAINEL ADMINISTRATIVO</span>
           <h1>Selecione um módulo</h1>
           <p>Escolha uma área disponível para o seu perfil.</p>
+          {profileName && (
+            <p className="modules-profile-note">
+              <strong>Perfil {profileName}:</strong> {PROFILE_DESCRIPTIONS[profileName]}
+            </p>
+          )}
         </div>
         <div className="modules-grid">
           {modulos.map((modulo) => {
@@ -76,7 +84,7 @@ export default function Modulos() {
                 key={modulo.id}
                 className={`module-selection-card module-${modulo.id}`}
                 type="button"
-                onClick={() => navigate(modulo.path)}
+                onClick={() => navigate(modulo.entrada)}
               >
                 <div className="module-selection-top">
                   <div className="module-selection-icon">

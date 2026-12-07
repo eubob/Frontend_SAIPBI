@@ -1,0 +1,32 @@
+.ajuste-campos { display: flex; flex-direction: column; gap: 14px; }
+.ajuste-campo { display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: #475569; }
+.ajuste-campo > span { font-weight: 600; color: #334155; }
+.ajuste-campo small { color: #64748b; }
+.ajuste-campo .w-full,
+.ajuste-campo .p-inputnumber,
+.ajuste-campo textarea { width: 100%; }
+
+.ajuste-saldo {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 16px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #f1f5f9;
+  font-size: 13px;
+  color: #475569;
+}
+.ajuste-saldo strong { color: #0f172a; }
+.ajuste-negativo,
+.ajuste-negativo strong { color: #b91c1c; }
+
+.ajuste-operacoes { display: flex; flex-wrap: wrap; }
+.ajuste-operacoes .p-button { flex: 1 1 auto; padding: 8px 10px; }
+.ajuste-operacao { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; }
+
+.ajuste-nota { margin: 0; color: #64748b; font-size: 12px; }
+
+@media (max-width: 520px) {
+  .ajuste-operacoes .p-button { flex: 1 1 45%; }
+}

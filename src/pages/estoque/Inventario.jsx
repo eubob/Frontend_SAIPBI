@@ -5,8 +5,8 @@ function Inventario() {
     <RecursoIndisponivel
       titulo="Inventário"
       descricao="Conferências, contagens e divergências do estoque."
-      motivo="O banco ainda não possui contagens de inventário. Os ajustes já registrados aparecem em Movimentações (tipo Ajuste)."
-      previsao="Contagem com divergência e ajuste autorizado está prevista na F03 (operações e inventário)."
+      motivo="Ainda não há sessões de inventário com várias contagens. Para corrigir um produto, use Controle de Estoque → Ajustar estoque → Contagem: o sistema lança a diferença com motivo e autor."
+      previsao="Inventário por lote de produtos (abrir, contar, aprovar divergências) fica para uma próxima etapa do roadmap."
     />
   );
 }

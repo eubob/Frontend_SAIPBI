@@ -1,0 +1,21 @@
+.produto-saldo {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.produto-saldo .p-tag {
+  font-size: 0.7rem;
+  padding: 0.1rem 0.5rem;
+}
+.produto-regras {
+  cursor: help;
+  white-space: nowrap;
+}
+@media (max-width: 768px) {
+  .produto-regras {
+    align-items: flex-end;
+    white-space: normal;
+  }
+}

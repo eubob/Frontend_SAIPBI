@@ -1286,3 +1286,44 @@
 .page-table th.num {
   text-align: right;
 }
+
+/* Atalhos da Visão Geral / Minha Rotina do estoque */
+.estoque-atalhos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.estoque-atalho {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 1px solid #dbe3ef;
+  border-radius: 8px;
+  background: #fff;
+  color: #1f2d45;
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.estoque-atalho:hover {
+  border-color: #1769e8;
+  color: #1769e8;
+}
+
+.estoque-atalho:focus-visible {
+  outline: 2px solid #1769e8;
+  outline-offset: 2px;
+}
+
+.estoque-atalho.desabilitado {
+  color: #98a2b3;
+  border-style: dashed;
+  cursor: not-allowed;
+}
+
+.assistente-ia + .module-dashboard-grid {
+  margin-top: 16px;
+}
