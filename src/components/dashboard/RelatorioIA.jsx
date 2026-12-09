@@ -1,6 +1,9 @@
 import { useState } from 'react';
 import api from '../../services/AxiosInstance';
 import './RelatorioIA.css';
+import TextoIA, { porPrioridade } from '../common/TextoIA';
+
+const PRIORIDADE = { ALTA: 'Prioridade alta', MEDIA: 'Prioridade média', BAIXA: 'Prioridade baixa' };
 
 function mesAtual() {
   const hoje = new Date();
@@ -34,7 +37,7 @@ export default function RelatorioIA() {
       <div className="relatorio-ia-header">
         <div>
           <h2 id="titulo-relatorio-ia">Relatório Inteligente Comercial</h2>
-          <p>Interpretação dos indicadores com OpenRouter. Geração manual para evitar custos desnecessários.</p>
+          <p>A Saipb.IA lê os indicadores do período e escreve um resumo com as recomendações mais importantes grifadas. A geração é manual, para evitar custos desnecessários.</p>
         </div>
       </div>
       <div className="relatorio-ia-controls">
@@ -49,9 +52,18 @@ export default function RelatorioIA() {
         {resultado.dados?.origem === 'DEMONSTRACAO' && <p role="status"><strong>Modo demonstração:</strong> os indicadores abaixo são sintéticos, não representam vendas reais.</p>}
         <p><strong>Vendas:</strong> {resultado.dados.indicadores.quantidadeVendas} · <strong>Faturamento:</strong> {moeda(resultado.dados.indicadores.faturamento)} · <strong>Ticket médio:</strong> {moeda(resultado.dados.indicadores.ticketMedio)}</p>
         {resultado.relatorio ? <>
-          <h3>Resumo executivo</h3><p>{resultado.relatorio.resumoExecutivo}</p>
-          <h3>Pontos de atenção</h3>{resultado.relatorio.pontosDeAtencao.length ? <ul>{resultado.relatorio.pontosDeAtencao.map((p, i) => <li key={i}>{p}</li>)}</ul> : <p>Nenhum ponto identificado.</p>}
-          <h3>Recomendações</h3>{resultado.relatorio.recomendacoes.length ? <ul>{resultado.relatorio.recomendacoes.map((r, i) => <li key={i}><strong>{r.titulo} ({r.prioridade})</strong>: {r.justificativa}</li>)}</ul> : <p>Sem recomendações disponíveis.</p>}
+          <h3>Resumo executivo</h3><TextoIA as="p" texto={resultado.relatorio.resumoExecutivo} />
+          <h3>Recomendações</h3>{resultado.relatorio.recomendacoes.length ? <ol className="ia-recomendacoes">{porPrioridade(resultado.relatorio.recomendacoes).map((r, i) => (
+            <li key={i} className={`ia-recomendacao ${r.prioridade.toLowerCase()}`}>
+              <header>
+                {i === 0 && <span className="ia-selo principal">Principal</span>}
+                <span className={`ia-selo ${r.prioridade.toLowerCase()}`}>{PRIORIDADE[r.prioridade]}</span>
+                <strong><TextoIA texto={r.titulo} /></strong>
+              </header>
+              <TextoIA as="p" texto={r.justificativa} />
+            </li>
+          ))}</ol> : <p>Sem recomendações disponíveis.</p>}
+          <h3>Pontos de atenção</h3>{resultado.relatorio.pontosDeAtencao.length ? <ul>{resultado.relatorio.pontosDeAtencao.map((p, i) => <li key={i}><TextoIA texto={p} /></li>)}</ul> : <p>Nenhum ponto identificado.</p>}
           {resultado.relatorio.limitacoes.length > 0 && <><h3>Limitações</h3><ul>{resultado.relatorio.limitacoes.map((l, i) => <li key={i}>{l}</li>)}</ul></>}
           <small>Gerado em {new Date(resultado.geradoEm).toLocaleString('pt-BR')} · Modelo: {resultado.modelo}</small>
         </> : <p>{resultado.mensagem}</p>}

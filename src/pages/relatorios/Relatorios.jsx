@@ -2,7 +2,6 @@ import {
   CalendarDays,
   Users,
   BarChart3,
-  UserRound,
   ArrowRight,
 } from 'lucide-react';
 
@@ -14,30 +13,23 @@ const relatorios = [
   {
     id: 'vendas-periodo',
     titulo: 'Vendas por Período',
-    descricao: 'Analise suas vendas em um período específico.',
+    descricao: 'Faturamento diário, ticket médio, produtos e clientes do período, com comparação ao período anterior.',
     icon: CalendarDays,
     rota: '/app/comercial/relatorios/vendas-periodo',
   },
   {
     id: 'desempenho-vendedor',
     titulo: 'Desempenho por Vendedor',
-    descricao: 'Compare o desempenho da sua equipe.',
+    descricao: 'Vendas, faturamento, ticket e estornos de cada usuário que vende.',
     icon: Users,
-    rota: '/app/comercial/relatorios/desempenho-vendedor',
+    rota: '/app/comercial/vendedores',
   },
   {
-    id: 'produtos-vendidos',
-    titulo: 'Produtos Mais Vendidos',
-    descricao: 'Veja os produtos com maior saída.',
+    id: 'curva-abc',
+    titulo: 'Curva ABC Comercial',
+    descricao: 'Produtos, clientes e vendedores classificados em A, B e C pelo faturamento.',
     icon: BarChart3,
-    rota: null,
-  },
-  {
-    id: 'clientes',
-    titulo: 'Clientes',
-    descricao: 'Analise o comportamento dos seus clientes.',
-    icon: UserRound,
-    rota: '/app/comercial/clientes',
+    rota: '/app/comercial/relatorios/curva-abc',
   },
 ];
 
@@ -56,7 +48,7 @@ function Relatorios() {
         <div>
           <h1>Relatórios</h1>
           <p>
-            Acesse relatórios e análises do seu negócio.
+            Relatórios calculados a partir das vendas registradas no sistema.
           </p>
         </div>
       </div>

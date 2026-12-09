@@ -1,0 +1,23 @@
+/* Trecho que a IA marcou como essencial. */
+.ia-grifo {
+  padding: 0 3px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, transparent 45%, #ffe58a 45%);
+  color: inherit;
+  font-weight: 600;
+}
+
+/* Recomendações da IA em cartões; as de prioridade alta ganham destaque. */
+.ia-recomendacoes { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 12px; padding: 0; list-style: none; }
+.ia-recomendacao { padding: 10px 12px; border: 1px solid #e2e8f0; border-left: 4px solid #94a3b8; border-radius: 8px; background: #fff; line-height: 1.5; }
+.ia-recomendacao.alta { border-left-color: #dc2626; background: #fff8f7; }
+.ia-recomendacao.media { border-left-color: #f59e0b; }
+.ia-recomendacao.baixa { border-left-color: #16a34a; }
+.ia-recomendacao header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 4px; }
+.ia-recomendacao header strong { color: #0f172a; }
+.ia-recomendacao p { margin: 0; color: #334155; }
+.ia-selo { padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.02em; }
+.ia-selo.alta { background: #fde2e1; color: #a61b1b; }
+.ia-selo.media { background: #fff1d6; color: #8a5300; }
+.ia-selo.baixa { background: #e3f4e8; color: #1d6b38; }
+.ia-selo.principal { background: #1769e8; color: #fff; }

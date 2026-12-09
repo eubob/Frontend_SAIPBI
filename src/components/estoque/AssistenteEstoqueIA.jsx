@@ -4,8 +4,10 @@ import api from "../../services/AxiosInstance";
 import { dataHora, numero } from "../../utils/formatters";
 import { STATUS_ESTOQUE } from "../../pages/estoque/rotulos";
 import "./AssistenteEstoqueIA.css";
+import TextoIA, { porPrioridade } from "../common/TextoIA";
 
 const MAX_PERGUNTA = 500;
+const PRIORIDADE = { ALTA: "Prioridade alta", MEDIA: "Prioridade média", BAIXA: "Prioridade baixa" };
 const SUGESTOES = [
   "Quais produtos precisam de atenção agora e por quê?",
   "Há produtos sem regra de mínimo ou máximo definida?",
@@ -35,13 +37,15 @@ function Turno({ turno, produtos }) {
       {!erro && !analise && <div className="assistente-resposta">{mensagem}</div>}
       {analise && (
         <div className="assistente-resposta">
-          <p className="assistente-texto">{analise.resposta}</p>
+          <TextoIA as="p" className="assistente-texto" texto={analise.resposta} />
           {analise.pontosDeAtencao.length > 0 && (
             <>
               <h4>Pontos de atenção</h4>
               <ul>
                 {analise.pontosDeAtencao.map((p, i) => (
-                  <li key={i}>{p}</li>
+                  <li key={i}>
+                    <TextoIA texto={p} />
+                  </li>
                 ))}
               </ul>
             </>
@@ -49,16 +53,20 @@ function Turno({ turno, produtos }) {
           {analise.acoesSugeridas.length > 0 && (
             <>
               <h4>Ações para avaliação do gestor</h4>
-              <ul>
-                {analise.acoesSugeridas.map((a, i) => (
-                  <li key={i}>
-                    <span className={`assistente-prioridade ${a.prioridade.toLowerCase()}`}>
-                      {a.prioridade}
-                    </span>{" "}
-                    <strong>{a.titulo}:</strong> {a.justificativa}
+              <ol className="ia-recomendacoes">
+                {porPrioridade(analise.acoesSugeridas).map((a, i) => (
+                  <li key={i} className={`ia-recomendacao ${a.prioridade.toLowerCase()}`}>
+                    <header>
+                      {i === 0 && <span className="ia-selo principal">Principal</span>}
+                      <span className={`ia-selo ${a.prioridade.toLowerCase()}`}>{PRIORIDADE[a.prioridade]}</span>
+                      <strong>
+                        <TextoIA texto={a.titulo} />
+                      </strong>
+                    </header>
+                    <TextoIA as="p" texto={a.justificativa} />
                   </li>
                 ))}
-              </ul>
+              </ol>
             </>
           )}
           {analise.produtosCitados.length > 0 && (

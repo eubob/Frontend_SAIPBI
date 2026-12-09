@@ -135,7 +135,7 @@ function DashboardEstoque() {
           </div>
 
           {can(PERMISSIONS.USE_AI) && (
-            <PainelIA titulo="Assistente de Estoque com IA" rotuloBotao="Abrir assistente de estoque com IA">
+            <PainelIA titulo="Assistente de estoque" rotuloBotao="Abrir Saipb.IA: assistente de estoque">
               <AssistenteEstoqueIA />
             </PainelIA>
           )}

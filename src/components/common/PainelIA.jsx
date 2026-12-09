@@ -42,7 +42,7 @@ export default function PainelIA({ titulo, rotuloBotao = "Abrir assistente de IA
         title={rotuloBotao}
       >
         <Sparkles size={22} aria-hidden="true" />
-        <span className="painel-ia-fab-texto">IA</span>
+        <span className="painel-ia-fab-texto">Saipb.IA</span>
       </button>
 
       {aberto && <div className="painel-ia-fundo" onClick={fechar} aria-hidden="true" />}
@@ -58,7 +58,7 @@ export default function PainelIA({ titulo, rotuloBotao = "Abrir assistente de IA
       >
         <header className="painel-ia-topo">
           <h2 id={tituloId}>
-            <Sparkles size={18} aria-hidden="true" /> {titulo}
+            <Sparkles size={18} aria-hidden="true" /> <span className="painel-ia-marca">Saipb.IA</span> {titulo}
           </h2>
           <button type="button" className="painel-ia-fechar" onClick={fechar} aria-label="Fechar">
             <X size={20} aria-hidden="true" />

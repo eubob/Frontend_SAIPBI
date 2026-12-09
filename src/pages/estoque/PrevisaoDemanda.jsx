@@ -25,6 +25,58 @@ const pct = (v) => (v === null || v === undefined ? "—" : `${dec(v)}%`);
 const curta = (iso) => formatarData(iso).slice(0, 5);
 const eixo = { fontSize: 11, stroke: "#94a3b8", tickLine: false };
 
+/** Ranking dos métodos pelo erro do total: o menor primeiro, com a referência marcada em todas as barras. */
+function ComparacaoMetodos({ comparacao, referencia }) {
+  const ordenados = [...comparacao].sort((a, b) => (a.erro_total_medio ?? Infinity) - (b.erro_total_medio ?? Infinity));
+  const ref = comparacao.find((c) => c.metodo === referencia)?.erro_total_medio ?? null;
+  // Folga de 15% para a marca da referência não colar na borda quando ela é o maior erro.
+  const topo = Math.max(...comparacao.map((c) => c.erro_total_medio ?? 0), 1) * 1.15;
+  const melhor = ordenados[0]?.erro_total_medio ?? null;
+  const largura = (v) => `${Math.max(((v ?? 0) / topo) * 100, 1)}%`;
+
+  return (
+    <ol className="previsao-ranking">
+      {ordenados.map((c, i) => {
+        const eReferencia = c.metodo === referencia;
+        const eMelhor = c.erro_total_medio !== null && c.erro_total_medio === melhor;
+        const delta = ref === null || c.erro_total_medio === null || eReferencia ? null : c.erro_total_medio - ref;
+        return (
+          <li key={c.metodo} className={eMelhor ? "previsao-ranking-melhor" : undefined}>
+            <span className="previsao-ranking-pos">{i + 1}º</span>
+            <div className="previsao-ranking-nome">
+              <strong>
+                {c.rotulo.replace(" (referência)", "")}
+                {eMelhor && <Tag value="Menor erro" severity="success" rounded />}
+                {eReferencia && <Tag value="Referência" severity="secondary" rounded />}
+              </strong>
+              <small>
+                <span>Melhor em {numero(c.recomendado_em)} produto(s)</span>
+                <span>WAPE {pct(c.wape)}</span>
+              </small>
+            </div>
+            <div className="previsao-ranking-barra" aria-hidden="true">
+              <span className="previsao-ranking-valor" style={{ width: largura(c.erro_total_medio) }} />
+              {ref !== null && <span className="previsao-ranking-ref" style={{ left: largura(ref) }} />}
+            </div>
+            <div className="previsao-ranking-erro">
+              <strong>{pct(c.erro_total_medio)}</strong>
+              <small>
+                {eReferencia
+                  ? "base de comparação"
+                  : delta === null
+                    ? "—"
+                    : delta === 0
+                      ? "igual à referência"
+                      : `${delta < 0 ? "−" : "+"}${dec(Math.abs(delta))} p.p. vs. referência`}
+              </small>
+            </div>
+          </li>
+        );
+      })}
+    </ol>
+  );
+}
+
 function Dica({ active, payload, rotuloMetodo }) {
   if (!active || !payload?.length) return null;
   const d = payload[0].payload;
@@ -156,7 +208,6 @@ export default function PrevisaoDemanda() {
   const params = useMemo(() => (horizonte ? { horizonte } : undefined), [horizonte]);
   const { data: p, loading, error, reload } = useApi("/estoque/previsao", params);
   const h = p?.horizonte;
-  const topo = Math.max(...(p?.comparacao || []).map((c) => c.erro_total_medio ?? 0), 1);
 
   return (
     <div className="system-page analise-pagina">
@@ -208,23 +259,10 @@ export default function PrevisaoDemanda() {
             <div className="module-card-heading">
               <div>
                 <h2>Qual método erra menos nesta empresa</h2>
-                <p>Erro médio do total previsto em blocos de {h} dias que já aconteceram (menor é melhor). A referência é a média usada hoje pela sugestão de compra.</p>
+                <p>Erro médio do total previsto em blocos de {h} dias que já aconteceram. Quanto menor, melhor. A linha tracejada marca a referência, usada hoje pela sugestão de compra.</p>
               </div>
             </div>
-            <ul className="executivo-criterios previsao-metodos">
-              {p.comparacao.map((c) => (
-                <li key={c.metodo}>
-                  <span>
-                    {c.rotulo}
-                    <small className="page-muted"> · recomendado em {numero(c.recomendado_em)} · WAPE {pct(c.wape)}</small>
-                  </span>
-                  <span className="executivo-barra" aria-hidden="true">
-                    <span style={{ width: `${((c.erro_total_medio ?? 0) / topo) * 100}%` }} />
-                  </span>
-                  <strong>{pct(c.erro_total_medio)}</strong>
-                </li>
-              ))}
-            </ul>
+            <ComparacaoMetodos comparacao={p.comparacao} referencia={p.referencia} />
           </section>
 
           {selecionado && <DetalheProduto produtoId={selecionado} horizonte={horizonte} onFechar={() => setSelecionado(null)} />}
@@ -288,29 +326,14 @@ export default function PrevisaoDemanda() {
             </DataTable>
           </section>
 
-          <div className="executivo-colunas">
-            <details className="page-card executivo-limitacoes" open>
-              <summary>Como calculamos</summary>
-              <ul>
-                {p.formulas.map((f) => (
-                  <li key={f}>{f}</li>
-                ))}
-                {p.metodos.map((m) => (
-                  <li key={m.valor}>
-                    <strong>{m.rotulo}:</strong> {m.formula}
-                  </li>
-                ))}
-              </ul>
-            </details>
-            <details className="page-card executivo-limitacoes">
-              <summary>Limitações</summary>
-              <ul>
-                {p.limitacoes.map((l) => (
-                  <li key={l}>{l}</li>
-                ))}
-              </ul>
-            </details>
-          </div>
+          <details className="page-card executivo-limitacoes">
+            <summary>Limitações</summary>
+            <ul>
+              {p.limitacoes.map((l) => (
+                <li key={l}>{l}</li>
+              ))}
+            </ul>
+          </details>
         </>
       )}
     </div>

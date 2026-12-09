@@ -9,6 +9,8 @@ import { Password } from "primereact/password";
 import { Tag } from "primereact/tag";
 import { Toast } from "primereact/toast";
 import api from "../services/AxiosInstance";
+import useAuth from "../hooks/useAuth";
+import { iniciarSimulacao } from "../services/simulacao";
 import ListaCadastro from "../components/common/ListaCadastro";
 import "./Pages.css";
 import "./Usuarios.css";
@@ -30,6 +32,7 @@ const iniciais = (nome = "") =>
 const COR_PERFIL = { Administrador: "warning", Gestor: "info", Operador: "secondary" };
 
 export default function Usuarios() {
+  const { usuario: usuarioAtual, simulacao } = useAuth();
   const toast = useRef(null);
   const [usuarios, setUsuarios] = useState([]);
   const [perfis, setPerfis] = useState([]);
@@ -153,6 +156,31 @@ export default function Usuarios() {
     });
   }
 
+  // Simular acesso: outro usuário ativo, que não seja Administrador.
+  const podeSimular = (row) =>
+    !simulacao && row.ativo && row.id !== usuarioAtual?.id && row.perfil?.nome !== "Administrador";
+
+  function confirmarSimulacao(row) {
+    confirmDialog({
+      header: `Ver o sistema como ${row.nome}?`,
+      message: `Você verá as telas e os dados exatamente como ${row.nome} (${row.perfil?.nome}) vê, por até 1 hora, nesta aba. É somente leitura: nenhuma alteração é permitida. O início fica registrado na auditoria.`,
+      icon: "pi pi-eye",
+      acceptLabel: "Ver como este usuário",
+      rejectLabel: "Cancelar",
+      accept: async () => {
+        try {
+          await iniciarSimulacao(row.id);
+        } catch (e) {
+          toast.current?.show({
+            severity: "error",
+            summary: "Não foi possível simular o acesso",
+            detail: e.response?.data?.mensagem || "Tente novamente.",
+          });
+        }
+      },
+    });
+  }
+
   const colunas = [
     {
       field: "nome",
@@ -221,6 +249,9 @@ export default function Usuarios() {
           onRowClick={editar}
           actions={(row) => [
             { label: "Editar", icon: "pi pi-pencil", primary: true, onClick: editar },
+            ...(podeSimular(row)
+              ? [{ label: "Ver como este usuário (somente leitura)", icon: "pi pi-eye", onClick: confirmarSimulacao }]
+              : []),
             row.ativo
               ? { label: "Inativar", icon: "pi pi-user-minus", severity: "danger", onClick: confirmarStatus }
               : { label: "Reativar", icon: "pi pi-user-plus", severity: "success", onClick: confirmarStatus },

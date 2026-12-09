@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import authService from "../services/authService";
 import { limparModuloAtivo } from "../services/moduloAtivoStorage";
+import { encerrarSimulacao, simulacaoAtiva } from "../services/simulacao";
 
 import { AuthContext } from "./auth-context";
 
@@ -84,6 +85,8 @@ export function AuthProvider({ children }) {
   }, []);
 
   const logout = useCallback(() => {
+    // Em simulação, "Sair" encerra a simulação e volta para o Administrador.
+    if (simulacaoAtiva()) return encerrarSimulacao();
     removerToken();
     setSessao(null);
     setErroSessao("");
@@ -95,6 +98,8 @@ export function AuthProvider({ children }) {
       usuario: sessao?.usuario ?? null,
       perfil,
       empresa: sessao?.empresa ?? null,
+      // { por: { id, nome }, expira_em, somente_leitura } durante a simulação.
+      simulacao: sessao?.simulacao ?? null,
       loading,
       erroSessao,
       authenticated: Boolean(sessao?.usuario && perfil && sessao?.empresa),

@@ -63,14 +63,45 @@
 .previsao-detalhe { border-left: 4px solid #257de0; }
 .previsao-detalhe .module-card-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
 .previsao-subtitulo { font-size: 14px; color: #334155; margin: 16px 0 8px; }
-.previsao-metodos .executivo-barra > span { background: #257de0; }
-.previsao-metodos li { grid-template-columns: minmax(180px, 1.4fr) 2fr minmax(48px, auto); }
 .alertas-tipos { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
 .alertas-tipos li { display: flex; justify-content: space-between; gap: 8px; }
 .alerta-situacao { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 13px; }
 .alerta-reconhecer { display: flex; flex-direction: column; gap: 8px; }
 .alerta-reconhecer p { margin: 0; }
 @media (max-width: 640px) {
-  .previsao-metodos li { grid-template-columns: 1fr auto; }
-  .previsao-metodos li .executivo-barra { grid-column: 1 / -1; grid-row: 2; }
+  .previsao-ranking li { grid-template-columns: 2rem 1fr auto; row-gap: 8px; }
+  .previsao-ranking-barra { grid-column: 2 / -1; grid-row: 2; }
 }
+
+/* Previsão de Demanda: ranking dos métodos pelo erro */
+.previsao-ranking { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.previsao-ranking li {
+  display: grid;
+  grid-template-columns: 2rem minmax(240px, 1.1fr) minmax(160px, 2fr) minmax(150px, auto);
+  align-items: center;
+  gap: 16px;
+  padding: 12px 14px;
+  border: 1px solid #e5eaf2;
+  border-radius: 10px;
+  background: #fff;
+}
+.previsao-ranking li.previsao-ranking-melhor { border-color: #bfd6f6; background: #f5f9ff; }
+.previsao-ranking-pos {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 2rem; height: 2rem; border-radius: 999px;
+  background: #eef2f7; color: #475569; font-size: 12px; font-weight: 700;
+}
+.previsao-ranking-melhor .previsao-ranking-pos { background: #1d4ed8; color: #fff; }
+.previsao-ranking-nome { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.previsao-ranking-nome strong { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 14px; color: #0f172a; }
+.previsao-ranking-nome .p-tag { font-size: 11px; padding: 1px 8px; }
+.previsao-ranking-nome small, .previsao-ranking-erro small { color: #64748b; font-size: 12px; }
+.previsao-ranking-barra { position: relative; height: 10px; border-radius: 999px; background: #e9eef5; }
+.previsao-ranking-valor { position: absolute; inset: 0 auto 0 0; border-radius: 999px; background: #8fb3ea; }
+.previsao-ranking-melhor .previsao-ranking-valor { background: #1d4ed8; }
+.previsao-ranking-ref { position: absolute; top: -5px; bottom: -5px; width: 0; border-left: 2px dashed #475569; transform: translateX(-1px); }
+.previsao-ranking-erro { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; text-align: right; }
+.previsao-ranking-erro strong { font-size: 18px; color: #0f172a; font-variant-numeric: tabular-nums; }
+.previsao-ranking-nome small { display: flex; flex-wrap: wrap; column-gap: 6px; }
+.previsao-ranking-nome small span { white-space: nowrap; }
+.previsao-ranking-nome small span + span::before { content: "·"; margin-right: 6px; }

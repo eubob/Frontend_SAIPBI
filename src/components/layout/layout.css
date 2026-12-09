@@ -240,50 +240,6 @@
 }
 
 /* =========================
-   PESQUISA
-========================= */
-
-.topbar-search {
-  width: 310px;
-  height: 38px;
-
-  display: flex;
-  align-items: center;
-
-  gap: 9px;
-
-  padding: 0 13px;
-
-  background: #f4f7fb;
-
-  border: 1px solid #edf1f7;
-
-  border-radius: 7px;
-
-  color: #8a98ad;
-
-  box-sizing: border-box;
-}
-
-.topbar-search input {
-  width: 100%;
-
-  border: none;
-  outline: none;
-
-  background: transparent;
-
-  color: #25324a;
-
-  font-family: inherit;
-  font-size: 13px;
-}
-
-.topbar-search input::placeholder {
-  color: #9ba8ba;
-}
-
-/* =========================
    NOTIFICAÇÃO
 ========================= */
 
@@ -377,9 +333,6 @@
     margin-left: 205px;
   }
 
-  .topbar-search {
-    width: 240px;
-  }
 }
 
 @media (max-width: 768px) {
@@ -399,20 +352,12 @@
     padding: 0 16px;
   }
 
-  .topbar-search {
-    width: 190px;
-  }
 
   .user-info {
     display: none;
   }
 }
 
-@media (max-width: 520px) {
-  .topbar-search {
-    display: none;
-  }
-}
 
 /* =========================
    GRUPOS DA SIDEBAR
@@ -539,9 +484,6 @@
   .app-wrapper {
     margin-left: 78px;
   }
-  .topbar-search {
-    width: min(260px, 36vw);
-  }
   .topbar-company,
   .user-info {
     display: none;
@@ -560,9 +502,6 @@
   }
   .topbar {
     padding: 0 14px;
-  }
-  .topbar-search {
-    display: none;
   }
 }
 

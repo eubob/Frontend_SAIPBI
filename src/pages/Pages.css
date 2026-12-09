@@ -1266,22 +1266,6 @@
   color: #667085;
 }
 
-.recurso-indisponivel {
-  display: flex;
-  gap: 0.9rem;
-  align-items: flex-start;
-  padding: 1.25rem;
-  color: #344054;
-}
-
-.recurso-indisponivel p {
-  margin: 0.3rem 0;
-}
-
-.recurso-indisponivel small {
-  color: #667085;
-}
-
 .page-table td.num,
 .page-table th.num {
   text-align: right;
@@ -1326,4 +1310,27 @@
 
 .assistente-ia + .module-dashboard-grid {
   margin-top: 16px;
+}
+
+/* =========================
+   RELATÓRIO COMERCIAL (dados reais)
+========================= */
+.comercial-variacao { display: block; margin-top: 4px; font-size: 11px; color: #64748b; }
+.comercial-variacao.alta { color: #15803d; }
+.comercial-variacao.baixa { color: #b91c1c; }
+.comercial-notas { margin: 16px 0 0; padding-left: 18px; color: #64748b; font-size: 12px; line-height: 1.6; }
+.comercial-tabela { width: 100%; border-collapse: collapse; font-size: 12px; }
+.comercial-tabela th { text-align: left; padding: 8px 10px; color: #64748b; font-weight: 600; border-bottom: 1px solid #e4eaf2; white-space: nowrap; }
+.comercial-tabela td { padding: 9px 10px; border-bottom: 1px solid #f0f3f7; color: #334155; }
+.comercial-tabela td.num, .comercial-tabela th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.comercial-tabela tbody tr:last-child td { border-bottom: 0; }
+.comercial-vazio { padding: 28px 0; text-align: center; color: #64748b; font-size: 13px; }
+.comercial-grade { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); gap: 16px; margin-top: 16px; }
+.comercial-barra { display: inline-block; width: 70px; height: 6px; margin-right: 8px; border-radius: 3px; background: #eef2f7; vertical-align: middle; }
+.comercial-barra > span { display: block; height: 100%; border-radius: 3px; background: #257de0; }
+.report-summary-card small { margin-top: 4px; }
+.report-filter-card .secondary-button { display: inline-flex; align-items: center; gap: 6px; }
+@media (max-width: 900px) {
+  .comercial-grade { grid-template-columns: 1fr; }
+  .report-filter-card { flex-wrap: wrap; }
 }

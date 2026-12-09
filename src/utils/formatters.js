@@ -29,3 +29,6 @@ export const quantidades = (lista = []) =>
   lista.map((q) => `${numero(q.quantidade)} ${q.unidade}`).join(" · ") || "—";
 
 export const hojeISO = () => new Date().toISOString().slice(0, 10);
+
+export const porcentagem = (v) =>
+  v === null || v === undefined ? "—" : `${Number(v).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`;

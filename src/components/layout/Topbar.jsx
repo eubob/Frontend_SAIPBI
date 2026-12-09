@@ -1,7 +1,8 @@
-import { Menu as MenuIcon, Search } from "lucide-react";
+import { Menu as MenuIcon } from "lucide-react";
 import useAuth from "../../hooks/useAuth";
 import UserMenu from "./UserMenu";
 import AlertasMenu from "./AlertasMenu";
+import AjudaTela from "./AjudaTela";
 
 function criarIniciais(nome = "") {
   const partes = nome.trim().split(/\s+/).filter(Boolean);
@@ -25,14 +26,7 @@ export default function Topbar() {
         >
           <MenuIcon size={21} />
         </button>
-        <div className="topbar-search">
-          <Search size={17} />
-          <input
-            type="search"
-            placeholder="Buscar no sistema..."
-            aria-label="Buscar no sistema"
-          />
-        </div>
+        <AjudaTela />
       </div>
       <div className="topbar-right">
         <div className="topbar-company">

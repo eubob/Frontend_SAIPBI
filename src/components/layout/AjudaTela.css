@@ -1,0 +1,45 @@
+.ajuda-botao {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 12px 0 9px;
+  border: 1px solid #dbe4f0;
+  border-radius: 999px;
+  background: #f4f7fb;
+  color: #1769e8;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.ajuda-botao:hover { background: #e8f0fd; border-color: #bcd2f6; }
+.ajuda-botao:focus-visible { outline: 3px solid #93b8f7; outline-offset: 2px; }
+
+.ajuda-painel { width: min(400px, calc(100vw - 24px)); }
+.ajuda-painel .p-overlaypanel-content { padding: 18px 20px; }
+.ajuda-painel h2 { margin: 0 24px 6px 0; font-size: 16px; color: #172033; }
+.ajuda-objetivo { margin: 0 0 10px; color: #334155; font-size: 13px; line-height: 1.5; }
+.ajuda-painel ul { margin: 0; padding-left: 18px; color: #475569; font-size: 13px; line-height: 1.55; }
+.ajuda-painel li + li { margin-top: 6px; }
+.ajuda-dica {
+  display: flex;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #fff7e6;
+  color: #7a4b00;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+.ajuda-dica svg { flex: none; margin-top: 2px; }
+
+@media (max-width: 720px) {
+  .ajuda-botao { width: 36px; padding: 0; justify-content: center; }
+  .ajuda-botao span { display: none; }
+}
+
+.ajuda-painel .p-overlaypanel-content { max-height: min(70vh, 560px); overflow-y: auto; }
+.ajuda-secao { margin-top: 14px; padding-top: 12px; border-top: 1px solid #e2e8f0; }
+.ajuda-secao h3 { margin: 0 0 6px; font-size: 13px; font-weight: 700; color: #172033; }

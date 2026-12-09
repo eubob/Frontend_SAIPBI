@@ -14,13 +14,12 @@ const Dashboard = lazy(() => import("../components/dashboard/Dashboard"));
 // =========================
 
 const Vendas = lazy(() => import("../pages/Vendas"));
-const Vendedores = lazy(() => import("../pages/Vendedores"));
 const Clientes = lazy(() => import("../pages/Clientes"));
 const NovaVenda = lazy(() => import("../pages/NovaVenda"));
-const Pedidos = lazy(() => import("../pages/Pedidos"));
 const Produtos = lazy(() => import("../pages/Produtos"));
 
 const Relatorios = lazy(() => import("../pages/relatorios/Relatorios"));
+const CurvaAbcComercial = lazy(() => import("../pages/relatorios/CurvaAbcComercial"));
 const VendasPeriodo = lazy(() => import("../pages/relatorios/VendasPeriodo"));
 const DesempenhoVendedor = lazy(() => import("../pages/relatorios/DesempenhoVendedor"));
 
@@ -32,6 +31,7 @@ const DashboardEstoque = lazy(() => import("../pages/estoque/DashboardEstoque"))
 const ControleEstoque = lazy(() => import("../pages/estoque/ControleEstoque"));
 const Movimentacoes = lazy(() => import("../pages/estoque/Movimentacoes"));
 const Inventario = lazy(() => import("../pages/estoque/Inventario"));
+const InventarioDetalhe = lazy(() => import("../pages/estoque/InventarioDetalhe"));
 const Fornecedores = lazy(() => import("../pages/estoque/Fornecedores"));
 const SugestaoCompra = lazy(() => import("../pages/estoque/SugestaoCompra"));
 const DecisoesReposicao = lazy(() => import("../pages/estoque/DecisoesReposicao"));
@@ -133,7 +133,7 @@ const router = createBrowserRouter([
 
           {
             path: "comercial",
-            element: guard(PERMISSIONS.VIEW_MANAGEMENT_DEMOS, <Dashboard />),
+            element: guard(PERMISSIONS.VIEW_ANALYTICS, <Dashboard />),
           },
 
           {
@@ -153,12 +153,7 @@ const router = createBrowserRouter([
 
           {
             path: "comercial/vendedores",
-            element: guard(PERMISSIONS.VIEW_MANAGEMENT_DEMOS, <Vendedores />),
-          },
-
-          {
-            path: "comercial/pedidos",
-            element: guard(PERMISSIONS.VIEW_MANAGEMENT_DEMOS, <Pedidos />),
+            element: guard(PERMISSIONS.VIEW_ANALYTICS, <DesempenhoVendedor />),
           },
 
           {
@@ -172,17 +167,17 @@ const router = createBrowserRouter([
 
           {
             path: "comercial/relatorios",
-            element: guard(PERMISSIONS.VIEW_MANAGEMENT_DEMOS, <Relatorios />),
+            element: guard(PERMISSIONS.VIEW_ANALYTICS, <Relatorios />),
           },
 
           {
             path: "comercial/relatorios/vendas-periodo",
-            element: guard(PERMISSIONS.VIEW_MANAGEMENT_DEMOS, <VendasPeriodo />),
+            element: guard(PERMISSIONS.VIEW_ANALYTICS, <VendasPeriodo />),
           },
 
           {
-            path: "comercial/relatorios/desempenho-vendedor",
-            element: guard(PERMISSIONS.VIEW_MANAGEMENT_DEMOS, <DesempenhoVendedor />),
+            path: "comercial/relatorios/curva-abc",
+            element: guard(PERMISSIONS.VIEW_ANALYTICS, <CurvaAbcComercial />),
           },
 
           // =========================
@@ -273,6 +268,10 @@ const router = createBrowserRouter([
           {
             path: "estoque/inventario",
             element: guard(PERMISSIONS.VIEW_STOCK, <Inventario />),
+          },
+          {
+            path: "estoque/inventario/:id",
+            element: guard(PERMISSIONS.VIEW_STOCK, <InventarioDetalhe />),
           },
 
           {

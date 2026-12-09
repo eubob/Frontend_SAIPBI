@@ -1,3 +1,4 @@
+import TextoIA from "../common/TextoIA";
 import { Tag } from "primereact/tag";
 import { dataHora, numero } from "../../utils/formatters";
 import AvaliacaoExplicacao from "./AvaliacaoExplicacao";
@@ -41,7 +42,7 @@ export function Explicacao({ explicacao }) {
     <section className={`recomendacao-explicacao ${ia ? "ia" : "regras"}`} aria-label="Explicação">
       <header>
         <Tag
-          value={ia ? "Explicação da IA" : "Explicação pelas regras"}
+          value={ia ? "Explicação da Saipb.IA" : "Explicação pelas regras"}
           severity={ia ? "info" : "secondary"}
           icon={ia ? "pi pi-sparkles" : "pi pi-list"}
         />
@@ -55,12 +56,14 @@ export function Explicacao({ explicacao }) {
           IA indisponível: {explicacao.erro.replace(/\.$/, "")}. Valem os motivos do próprio cálculo, listados na recomendação.
         </p>
       )}
-      <p className="recomendacao-resumo">{explicacao.resumo}</p>
+      <TextoIA as="p" className="recomendacao-resumo" texto={explicacao.resumo} />
       {/* No fallback a justificativa é a lista de motivos, já exibida no resumo. */}
       {ia && (
         <ul>
           {explicacao.justificativa.map((j) => (
-            <li key={j}>{j}</li>
+            <li key={j}>
+              <TextoIA texto={j} />
+            </li>
           ))}
         </ul>
       )}
@@ -69,7 +72,9 @@ export function Explicacao({ explicacao }) {
           <strong>Conferir antes de decidir</strong>
           <ul>
             {explicacao.pontos_de_revisao.map((p) => (
-              <li key={p}>{p}</li>
+              <li key={p}>
+                <TextoIA texto={p} />
+              </li>
             ))}
           </ul>
         </>

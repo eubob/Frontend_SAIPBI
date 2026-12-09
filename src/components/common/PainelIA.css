@@ -99,10 +99,11 @@
 
 @media (max-width: 640px) {
   .painel-ia { width: 100vw; }
-  .painel-ia-fab { right: 16px; bottom: 16px; width: 56px; padding: 0; justify-content: center; }
-  .painel-ia-fab-texto { display: none; }
+  .painel-ia-fab { right: 16px; bottom: 16px; height: 50px; padding: 0 16px 0 14px; font-size: 14px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .painel-ia, .painel-ia.aberto, .painel-ia-fab { transition: none; }
 }
+
+.painel-ia-marca { font-weight: 800; background: linear-gradient(135deg, #1769e8, #6d4aff); -webkit-background-clip: text; background-clip: text; color: transparent; }
