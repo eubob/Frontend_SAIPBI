@@ -275,16 +275,6 @@ export default function CentralAlertas() {
         </DataTable>
       </div>
 
-      {data?.limitacoes && (
-        <details className="page-card executivo-limitacoes">
-          <summary>Como funciona e limitações</summary>
-          <ul>
-            {data.limitacoes.map((l) => (
-              <li key={l}>{l}</li>
-            ))}
-          </ul>
-        </details>
-      )}
 
       <Dialog
         header="Reconhecer alerta"

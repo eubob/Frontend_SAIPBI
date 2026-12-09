@@ -16,7 +16,7 @@
 .ajuda-botao:hover { background: #e8f0fd; border-color: #bcd2f6; }
 .ajuda-botao:focus-visible { outline: 3px solid #93b8f7; outline-offset: 2px; }
 
-.ajuda-painel { width: min(400px, calc(100vw - 24px)); }
+.ajuda-painel { width: min(440px, calc(100vw - 24px)); }
 .ajuda-painel .p-overlaypanel-content { padding: 18px 20px; }
 .ajuda-painel h2 { margin: 0 24px 6px 0; font-size: 16px; color: #172033; }
 .ajuda-objetivo { margin: 0 0 10px; color: #334155; font-size: 13px; line-height: 1.5; }

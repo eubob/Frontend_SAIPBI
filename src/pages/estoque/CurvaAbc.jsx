@@ -240,25 +240,6 @@ export default function CurvaAbc() {
               />
             </DataTable>
           </section>
-
-          <div className="executivo-colunas">
-            <details className="page-card executivo-limitacoes" open>
-              <summary>Como calculamos</summary>
-              <ul>
-                {c.formula.map((f) => (
-                  <li key={f}>{f}</li>
-                ))}
-              </ul>
-            </details>
-            <details className="page-card executivo-limitacoes">
-              <summary>Limitações</summary>
-              <ul>
-                {c.limitacoes.map((l) => (
-                  <li key={l}>{l}</li>
-                ))}
-              </ul>
-            </details>
-          </div>
         </>
       )}
     </div>

@@ -42,14 +42,14 @@ function Dica({ active, payload, linhas }) {
   );
 }
 
-function Metrica({ rotulo, valor, formula }) {
+function Metrica({ rotulo, valor, detalhe }) {
   return (
     <article className="executivo-indicador">
       <header>
         <span>{rotulo}</span>
       </header>
       <strong>{valor}</strong>
-      {formula && <small className="executivo-base">{formula}</small>}
+      {detalhe && <small className="executivo-base">{detalhe}</small>}
     </article>
   );
 }
@@ -178,7 +178,7 @@ export default function HistoricoEstoque() {
             <div className="module-card-heading">
               <div>
                 <h2>Valor do estoque por dia</h2>
-                <p title={h.formulas.valor_estoque}>Saldo positivo × custo de referência atual. Hoje: {moeda(serie.at(-1).valor_estoque)}.</p>
+                <p>Valor gerencial no fim de cada dia. Hoje: {moeda(serie.at(-1).valor_estoque)}.</p>
               </div>
             </div>
             <ResponsiveContainer width="100%" height={240}>
@@ -196,7 +196,7 @@ export default function HistoricoEstoque() {
             <div className="module-card-heading">
               <div>
                 <h2>Produtos sem estoque por dia</h2>
-                <p title={h.formulas.produtos_sem_estoque}>Saldo final ≤ 0 no fim do dia. Hoje: {numero(serie.at(-1).produtos_sem_estoque)}.</p>
+                <p>Produtos zerados no fim de cada dia. Hoje: {numero(serie.at(-1).produtos_sem_estoque)}.</p>
               </div>
             </div>
             <ResponsiveContainer width="100%" height={240}>
@@ -218,10 +218,10 @@ export default function HistoricoEstoque() {
       {h && serie.length > 0 && h.produto && (
         <>
           <section className="executivo-indicadores" aria-label="Resumo do produto">
-            <Metrica rotulo="Dias sem estoque" valor={`${numero(h.resumo.dias_sem_estoque)} de ${numero(h.resumo.dias)}`} formula={h.formulas.dias_sem_estoque} />
-            <Metrica rotulo="Saldo médio" valor={`${(h.resumo.saldo_medio ?? 0).toLocaleString("pt-BR")} ${h.produto.unidade || ""}`} formula={h.formulas.saldo_medio} />
-            <Metrica rotulo="Giro no período" valor={h.resumo.giro === null ? "—" : `${h.resumo.giro.toLocaleString("pt-BR")}×`} formula={h.formulas.giro} />
-            <Metrica rotulo="Vendas líquidas" valor={numero(h.resumo.vendas_liquidas)} formula={`Compras ${numero(h.resumo.compras)} · ajustes ${numero(h.resumo.ajustes)}`} />
+            <Metrica rotulo="Dias sem estoque" valor={`${numero(h.resumo.dias_sem_estoque)} de ${numero(h.resumo.dias)}`} />
+            <Metrica rotulo="Saldo médio" valor={`${(h.resumo.saldo_medio ?? 0).toLocaleString("pt-BR")} ${h.produto.unidade || ""}`} />
+            <Metrica rotulo="Giro no período" valor={h.resumo.giro === null ? "—" : `${h.resumo.giro.toLocaleString("pt-BR")}×`} />
+            <Metrica rotulo="Vendas líquidas" valor={numero(h.resumo.vendas_liquidas)} detalhe={`Compras ${numero(h.resumo.compras)} · ajustes ${numero(h.resumo.ajustes)}`} />
           </section>
           <section className="page-card">
             <div className="module-card-heading">
@@ -254,16 +254,6 @@ export default function HistoricoEstoque() {
         </>
       )}
 
-      {h?.limitacoes && (
-        <details className="page-card executivo-limitacoes">
-          <summary>Limitações</summary>
-          <ul>
-            {h.limitacoes.map((l) => (
-              <li key={l}>{l}</li>
-            ))}
-          </ul>
-        </details>
-      )}
     </div>
   );
 }

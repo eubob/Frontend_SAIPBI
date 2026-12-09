@@ -173,7 +173,6 @@ function DetalheProduto({ produtoId, horizonte, onFechar }) {
                   <strong>
                     {m.rotulo} {m.valor === d.metodo_recomendado && <Tag value="Recomendado" severity="success" rounded />}
                   </strong>
-                  <small>{m.formula}</small>
                 </div>
               )}
             />
@@ -325,15 +324,6 @@ export default function PrevisaoDemanda() {
               />
             </DataTable>
           </section>
-
-          <details className="page-card executivo-limitacoes">
-            <summary>Limitações</summary>
-            <ul>
-              {p.limitacoes.map((l) => (
-                <li key={l}>{l}</li>
-              ))}
-            </ul>
-          </details>
         </>
       )}
     </div>

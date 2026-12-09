@@ -97,6 +97,24 @@ export const AJUDA = {
       "Classe A: quem soma os primeiros 80% do faturamento; B: até 95%; C: o restante. Os limites ficam em Parâmetros.",
       "Vendas sem cliente (ou sem usuário) ficam fora da curva e aparecem à parte.",
     ],
+    secoes: [
+      {
+        titulo: "Como calculamos",
+        itens: [
+          "Faturamento de cada produto, cliente ou vendedor = Σ quantidade × preço das vendas registradas no período (estornadas não entram).",
+          "Ordenados do maior para o menor. Classe A enquanto o acumulado antes do item for menor que o limite A (padrão 80%), B enquanto for menor que o limite B (padrão 95%), e C no restante.",
+          "Vendedor é o usuário que registrou a venda. Em Clientes e Vendedores só entram os que tiveram venda no período.",
+        ],
+      },
+      {
+        titulo: "Limitações",
+        itens: [
+          "Valores brutos, sem impostos, descontos nem margem.",
+          "A classificação depende do período: janelas curtas ou atípicas mudam a curva.",
+          "Vendas sem cliente ou sem vendedor identificado ficam fora da curva e aparecem à parte.",
+        ],
+      },
+    ],
     dica: "Os clientes da classe A merecem atenção primeiro: são poucos e respondem pela maior parte do faturamento.",
   },
 
@@ -114,9 +132,35 @@ export const AJUDA = {
     titulo: "Painel Executivo",
     objetivo: "Acompanha a reposição de ponta a ponta: situação, recomendações, decisões, compras e qualidade das explicações da IA.",
     itens: [
-      "Cada número abre a lista que o explica.",
+      "Cada número abre a lista que o explica (Detalhes).",
       "Escolha o período no calendário; sem período, valem os últimos 30 dias.",
-      "Cada indicador mostra a fórmula usada.",
+      "Situação agora é o retrato do momento; Desempenho no período conta os eventos entre as datas escolhidas.",
+    ],
+    secoes: [
+      {
+        titulo: "Como calculamos",
+        itens: [
+          "Acurácia do saldo = produtos ativos cujo saldo do cadastro bate com a soma do razão ÷ produtos ativos.",
+          "Produtos sem estoque = produtos ativos com saldo ≤ 0 ÷ produtos ativos.",
+          "Abaixo do mínimo = produtos ativos com saldo abaixo do mínimo efetivo (e acima de 0) ÷ produtos ativos.",
+          "Recomendações decididas = recomendações do período com decisão ÷ recomendações registradas no período.",
+          "Aceite sem ajuste = decisões Aceitar ÷ decisões do período (aceitar + ajustar + rejeitar).",
+          "Aprovadas que viraram compra = decisões aceitar/ajustar ligadas a uma compra ÷ decisões aceitar/ajustar do período.",
+          "Recebimentos no prazo = entradas recebidas até a data prevista da compra ÷ entradas do período.",
+          "Explicações pelas regras = explicações geradas pelas regras (IA indisponível) ÷ explicações pedidas no período.",
+          "Nota média da IA = média das notas (1 a 5) dos 5 critérios em todas as avaliações humanas do período.",
+          "Fluxo de reposição: o % de cada etapa é a conversão em relação à etapa anterior.",
+        ],
+      },
+      {
+        titulo: "Limitações",
+        itens: [
+          "Situação e sugestão refletem o momento da consulta; os demais blocos contam eventos do período (datas em UTC).",
+          "O pendente de compra atrasada continua contando como em trânsito até ser recebido ou cancelado.",
+          "Indicador com denominador zero aparece sem valor (—), em vez de 0% ou 100%.",
+          "A nota da IA é uma avaliação humana por amostra, não uma medida automática de qualidade.",
+        ],
+      },
     ],
   },
   "/app/estoque/inventario": {
@@ -138,6 +182,27 @@ export const AJUDA = {
       "A coluna Estoque agora ajuda a achar produto A sem saldo, que é prioridade de reposição.",
       "Os limites de 80% e 95% podem ser mudados em Parâmetros.",
     ],
+    secoes: [
+      {
+        titulo: "Como calculamos",
+        itens: [
+          "Receita: Σ quantidade × preço unitário das vendas registradas no período (estornadas não entram).",
+          "Custo: unidades vendidas no período × custo de referência atual do produto.",
+          "Quantidade: unidades vendidas no período (sem converter unidades diferentes).",
+          "Produtos ordenados do maior para o menor valor. Classe A enquanto o acumulado antes do produto for menor que o limite A (padrão 80%), B enquanto for menor que o limite B (padrão 95%), e C no restante.",
+          "Produtos ativos sem venda no período ficam na classe C.",
+        ],
+      },
+      {
+        titulo: "Limitações",
+        itens: [
+          "Receita e custo são valores brutos, sem impostos, descontos nem margem.",
+          "Por quantidade, somar unidades de produtos diferentes (un, cx, pct) só faz sentido se forem comparáveis.",
+          "A classificação depende da janela: períodos curtos ou atípicos mudam a curva.",
+          "Produtos inativos não entram; o saldo e a situação mostrados são os de agora.",
+        ],
+      },
+    ],
   },
   "/app/estoque/historico": {
     titulo: "Histórico de Estoque",
@@ -145,6 +210,26 @@ export const AJUDA = {
     itens: [
       "Escolha um produto para ver a evolução do saldo dele, ou deixe vazio para ver a empresa toda.",
       "O histórico é recalculado quando há movimentações novas; o Administrador pode reprocessar tudo.",
+    ],
+    secoes: [
+      {
+        titulo: "Como calculamos",
+        itens: [
+          "Valor do estoque no dia = soma de máx(saldo final, 0) × custo de referência atual de cada produto.",
+          "Produtos sem estoque no dia = produtos com saldo final ≤ 0 (entre os que já tinham lançamento).",
+          "Dias sem estoque (por produto) = dias do período com saldo final ≤ 0.",
+          "Saldo médio = média do saldo final diário (negativos contam como 0).",
+          "Giro no período = vendas líquidas (vendas − estornos) ÷ saldo médio.",
+        ],
+      },
+      {
+        titulo: "Limitações",
+        itens: [
+          "Derivado do razão: reprocesse depois de lançamentos retroativos ou importações.",
+          "O valor usa o custo de referência atual do produto, não o custo da época.",
+          "Dias em UTC, como o restante do sistema.",
+        ],
+      },
     ],
   },
   "/app/estoque/previsao": {
@@ -175,6 +260,17 @@ export const AJUDA = {
           "Suavização exponencial (α = 0,3): nível = 0,3 × demanda do dia + 0,7 × nível anterior; a previsão diária é o último nível.",
         ],
       },
+      {
+        titulo: "Limitações",
+        itens: [
+          "Dias sem estoque aparecem como demanda zero: a venda perdida não é observada e a previsão tende a subestimar produtos que faltaram.",
+          "Métodos simples, sem promoções, preço, feriados ou tendência longa. Servem como linha de base auditável, não como previsão definitiva.",
+          "Produtos com menos de 28 dias + o horizonte de histórico não são avaliados; a média exibida para eles não tem erro medido.",
+          "Demanda intermitente (mais da metade dos dias sem venda) costuma ter erro diário alto; prefira olhar o total do período.",
+          "A sugestão de compra continua usando a média de 90 dias; a previsão não altera a recomendação registrada.",
+          "Dias em UTC, como o restante do sistema.",
+        ],
+      },
     ],
   },
   "/app/estoque/alertas": {
@@ -184,6 +280,16 @@ export const AJUDA = {
       "A ocorrência abre quando a regra passa a valer e fecha sozinha quando deixa de valer.",
       "Reconhecer registra que alguém já viu o problema; não o resolve.",
       "Use Verificar agora para atualizar as ocorrências.",
+    ],
+    secoes: [
+      {
+        titulo: "Limitações",
+        itens: [
+          "Os alertas são verificados quando alguém abre o sininho ou a central (não há agendamento): o início registrado é a primeira verificação que viu o problema.",
+          "Um problema resolvido que volta depois abre uma nova ocorrência.",
+          "Reconhecer não resolve: a ocorrência só fecha quando a regra deixa de valer.",
+        ],
+      },
     ],
   },
   "/app/estoque/produtos": PRODUTOS,
