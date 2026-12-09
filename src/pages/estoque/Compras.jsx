@@ -3,6 +3,8 @@ import { useSearchParams } from "react-router-dom";
 import { Dialog } from "primereact/dialog";
 import { Button } from "primereact/button";
 import { Tag } from "primereact/tag";
+import { InputNumber } from "primereact/inputnumber";
+import NovaCompraDialog from "./NovaCompraDialog";
 import api from "../../services/AxiosInstance";
 import useApi from "../../hooks/useApi";
 import usePermissions from "../../hooks/usePermissions";
@@ -15,12 +17,14 @@ import "./Compras.css";
 
 const STATUS = {
   PEDIDA: { rotulo: "Em trânsito", severity: "info" },
+  PARCIAL: { rotulo: "Recebida em parte", severity: "warning" },
   RECEBIDA: { rotulo: "Recebida", severity: "success" },
   CANCELADA: { rotulo: "Cancelada", severity: "danger" },
 };
-// O filtro de status é feito no servidor (?status= na URL).
+const ABERTAS = ["PEDIDA", "PARCIAL"];
+// O filtro de status é feito no servidor (?status= na URL). ABERTA = PEDIDA ou PARCIAL.
 const FILTROS = [
-  { value: "PEDIDA", label: "Em trânsito" },
+  { value: "ABERTA", label: "Em aberto" },
   { value: "RECEBIDA", label: "Recebidas" },
   { value: "CANCELADA", label: "Canceladas" },
   { value: "", label: "Todas" },
@@ -39,9 +43,21 @@ function ItensDaCompra({ compra }) {
             <small>
               ({i.produto.sku}) · {moeda(i.custo_unitario)} = {moeda(i.subtotal)}
             </small>
+            {i.quantidade_recebida > 0 && i.quantidade_recebida < i.quantidade && (
+              <small className="compras-parcial">
+                {" "}
+                · recebido {numero(i.quantidade_recebida)}
+                {i.pendente > 0 ? `, falta ${numero(i.pendente)}` : ""}
+              </small>
+            )}
           </li>
         ))}
       </ul>
+      {compra.recebimentos?.length > 0 && (
+        <p className="compras-obs">
+          Recebimentos: {compra.recebimentos.map((e) => formatarData(e.data_recebimento)).join(", ")}
+        </p>
+      )}
       {compra.observacao && <p className="compras-obs">{compra.observacao}</p>}
     </div>
   );
@@ -49,9 +65,13 @@ function ItensDaCompra({ compra }) {
 
 export default function Compras() {
   const { can } = usePermissions();
-  const podeOperar = can(PERMISSIONS.MANAGE_MASTER_DATA);
+  // A gestão pede e cancela; quem confere a mercadoria (qualquer perfil) recebe.
+  const podeGerir = can(PERMISSIONS.MANAGE_REPLENISHMENT);
+  const podeReceber = can(PERMISSIONS.RECEIVE_PURCHASE);
   const [searchParams, setSearchParams] = useSearchParams();
-  const status = searchParams.get("status") ?? "PEDIDA";
+  // PEDIDA (links antigos) abre o filtro "Em aberto", que também mostra as parciais.
+  const bruto = searchParams.get("status") ?? "ABERTA";
+  const status = bruto === "PEDIDA" ? "ABERTA" : bruto;
   const params = useMemo(() => (status ? { status } : undefined), [status]);
   const { data, loading, error, reload } = useApi("/compras", params);
 
@@ -61,13 +81,18 @@ export default function Compras() {
   const [enviando, setEnviando] = useState(false);
   const [erroAcao, setErroAcao] = useState("");
   const [aviso, setAviso] = useState("");
+  const [receber, setReceber] = useState({}); // item_compra_id → quantidade a receber agora
+  const [novaCompra, setNovaCompra] = useState(false);
 
   function abrirAcao(tipo, compra) {
     setAcao({ tipo, compra });
     setDataRecebimento(hojeISO());
     setTexto("");
     setErroAcao("");
+    setReceber(Object.fromEntries(compra.itens.filter((i) => i.pendente > 0).map((i) => [i.id, i.pendente])));
   }
+
+  const totalAReceber = Object.values(receber).reduce((t, q) => t + (q || 0), 0);
 
   async function confirmar() {
     const { tipo, compra } = acao;
@@ -78,15 +103,22 @@ export default function Compras() {
         const { data: r } = await api.post(`/compras/${compra.id}/receber`, {
           data_recebimento: dataRecebimento,
           observacao: texto || undefined,
+          itens: Object.entries(receber)
+            .filter(([, q]) => q > 0)
+            .map(([id, q]) => ({ item_compra_id: Number(id), quantidade: q })),
         });
         setAviso(
-          `Compra #${r.compra_id} recebida em ${formatarData(r.data_recebimento)}${r.no_prazo ? " (no prazo)" : " (com atraso)"}: ` +
+          `Compra #${r.compra_id} ${r.status === "PARCIAL" ? "recebida em parte" : "recebida"} em ${formatarData(r.data_recebimento)}${r.no_prazo ? " (no prazo)" : " (com atraso)"}: ` +
             r.movimentos.map((m) => `+${numero(m.quantidade)} ${m.produto} (saldo ${numero(m.saldo_apos)})`).join(", ") +
-            ".",
+            (r.status === "PARCIAL" ? `. Ainda faltam ${numero(r.pendente_total)} unidade(s), que continuam em trânsito.` : "."),
         );
       } else {
         await api.post(`/compras/${compra.id}/cancelar`, { motivo: texto || undefined });
-        setAviso(`Compra #${compra.id} cancelada. O estoque não foi alterado.`);
+        setAviso(
+          compra.status === "PARCIAL"
+            ? `Pendente da compra #${compra.id} cancelado. O que já foi recebido continua no estoque.`
+            : `Compra #${compra.id} cancelada. O estoque não foi alterado.`,
+        );
       }
       setAcao(null);
       reload();
@@ -140,8 +172,11 @@ export default function Compras() {
       <div className="page-header">
         <div>
           <h1>Compras</h1>
-          <p>Acompanhe o que foi pedido e registre o recebimento para dar entrada no estoque.</p>
+          <p>Acompanhe o que foi pedido e registre o recebimento, total ou parcial, para dar entrada no estoque.</p>
         </div>
+        {podeGerir && (
+          <Button label="Nova compra" icon="pi pi-plus" className="compras-nova" onClick={() => setNovaCompra(true)} />
+        )}
       </div>
 
       {aviso && (
@@ -173,12 +208,16 @@ export default function Compras() {
           onReload={reload}
           rowExpansion={(c) => <ItensDaCompra compra={c} />}
           actions={
-            podeOperar
+            podeReceber || podeGerir
               ? (c) =>
-                  c.status === "PEDIDA"
+                  ABERTAS.includes(c.status)
                     ? [
-                        { label: "Receber", icon: "pi pi-box", showLabel: true, primary: true, onClick: (x) => abrirAcao("receber", x) },
-                        { label: "Cancelar compra", icon: "pi pi-times-circle", severity: "danger", onClick: (x) => abrirAcao("cancelar", x) },
+                        ...(podeReceber
+                          ? [{ label: "Receber", icon: "pi pi-box", showLabel: true, primary: true, onClick: (x) => abrirAcao("receber", x) }]
+                          : []),
+                        ...(podeGerir
+                          ? [{ label: "Cancelar compra", icon: "pi pi-times-circle", severity: "danger", onClick: (x) => abrirAcao("cancelar", x) }]
+                          : []),
                       ]
                     : []
               : undefined
@@ -187,7 +226,13 @@ export default function Compras() {
       </div>
 
       <Dialog
-        header={acao?.tipo === "receber" ? `Receber compra #${compra?.id}` : `Cancelar compra #${compra?.id}`}
+        header={
+          acao?.tipo === "receber"
+            ? `Receber compra #${compra?.id}`
+            : compra?.status === "PARCIAL"
+              ? `Cancelar o pendente da compra #${compra?.id}`
+              : `Cancelar compra #${compra?.id}`
+        }
         visible={Boolean(acao)}
         onHide={() => !enviando && setAcao(null)}
         style={{ width: "min(540px, 95vw)" }}
@@ -199,7 +244,7 @@ export default function Compras() {
               icon={acao?.tipo === "receber" ? "pi pi-check" : "pi pi-times"}
               severity={acao?.tipo === "receber" ? undefined : "danger"}
               loading={enviando}
-              disabled={acao?.tipo === "receber" && !dataRecebimento}
+              disabled={acao?.tipo === "receber" && (!dataRecebimento || totalAReceber === 0)}
               onClick={confirmar}
             />
           </>
@@ -208,18 +253,34 @@ export default function Compras() {
         {compra && acao.tipo === "receber" && (
           <>
             <p>
-              Confira os itens entregues por <strong>{compra.fornecedor?.razao_social}</strong>. As quantidades
-              abaixo serão somadas ao estoque e registradas nas movimentações.
+              Confira o que <strong>{compra.fornecedor?.razao_social}</strong> entregou. Se veio menos, diminua a
+              quantidade: o resto continua em trânsito para um próximo recebimento.
             </p>
-            <ul className="compras-lista-dialogo">
-              {compra.itens.map((i) => (
-                <li key={i.id}>
-                  <strong>
-                    +{numero(i.quantidade)} {i.produto.unidade}
-                  </strong>{" "}
-                  {i.produto.nome}
-                </li>
-              ))}
+            <ul className="compras-receber">
+              {compra.itens
+                .filter((i) => i.pendente > 0)
+                .map((i) => (
+                  <li key={i.id}>
+                    <span>
+                      <strong>{i.produto.nome}</strong>
+                      <small>
+                        pedido {numero(i.quantidade)} {i.produto.unidade}
+                        {i.quantidade_recebida > 0 && ` · já recebido ${numero(i.quantidade_recebida)}`} · pendente{" "}
+                        {numero(i.pendente)}
+                      </small>
+                    </span>
+                    <InputNumber
+                      value={receber[i.id] ?? 0}
+                      onValueChange={(e) => setReceber((r) => ({ ...r, [i.id]: e.value ?? 0 }))}
+                      min={0}
+                      max={i.pendente}
+                      locale="pt-BR"
+                      suffix={` ${i.produto.unidade}`}
+                      aria-label={`Quantidade recebida de ${i.produto.nome}`}
+                      inputClassName="compras-receber-input"
+                    />
+                  </li>
+                ))}
             </ul>
             <label className="compras-campo">
               Data do recebimento
@@ -242,16 +303,25 @@ export default function Compras() {
               />
             </label>
             <p className="compras-nota">
-              Recebimento total: se a entrega veio incompleta, receba somente quando estiver completa
-              (recebimento parcial ainda não é suportado).
+              Cada recebimento gera uma entrada no estoque. A compra fica “Recebida em parte” até não restar
+              pendente.
             </p>
           </>
         )}
         {compra && acao.tipo === "cancelar" && (
           <>
             <p>
-              A compra de <strong>{moeda(compra.valor)}</strong> com {compra.fornecedor?.razao_social} deixará de
-              contar como em trânsito. O estoque não muda.
+              {compra.status === "PARCIAL" ? (
+                <>
+                  O que falta receber de {compra.fornecedor?.razao_social} deixará de contar como em trânsito. O que
+                  já chegou continua no estoque.
+                </>
+              ) : (
+                <>
+                  A compra de <strong>{moeda(compra.valor)}</strong> com {compra.fornecedor?.razao_social} deixará de
+                  contar como em trânsito. O estoque não muda.
+                </>
+              )}
             </p>
             <label className="compras-campo">
               Motivo (opcional)
@@ -265,6 +335,17 @@ export default function Compras() {
           </p>
         )}
       </Dialog>
+
+      <NovaCompraDialog
+        visible={novaCompra}
+        onHide={() => setNovaCompra(false)}
+        onCriada={(c) => {
+          setNovaCompra(false);
+          setAviso(`Compra #${c.id} criada para ${c.fornecedor?.razao_social}: ${moeda(c.valor)}, prevista para ${formatarData(c.data_prevista)}.`);
+          if (status !== "ABERTA") setSearchParams({ status: "ABERTA" });
+          else reload();
+        }}
+      />
     </div>
   );
 }

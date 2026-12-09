@@ -99,6 +99,10 @@
 .alertas-erro { color: #b91c1c; }
 
 .alertas-rodape {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
   margin: 0;
   padding: 8px 16px 12px;
   border-top: 1px solid #e5e9f0;
@@ -116,3 +120,13 @@
   .alertas-painel.p-overlaypanel::before,
   .alertas-painel.p-overlaypanel::after { display: none; }
 }
+.alertas-rodape button {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: #2563eb;
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+.alertas-rodape button:hover { text-decoration: underline; }

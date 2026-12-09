@@ -4,6 +4,8 @@ import { OverlayPanel } from "primereact/overlaypanel";
 import { Bell, CheckCheck, CircleCheck, ChevronRight } from "lucide-react";
 import api from "../../services/AxiosInstance";
 import useAuth from "../../hooks/useAuth";
+import usePermissions from "../../hooks/usePermissions";
+import { PERMISSIONS } from "../../config/permissions";
 import "./AlertasMenu.css";
 
 const INTERVALO_MS = 5 * 60 * 1000;
@@ -31,6 +33,7 @@ const hora = (iso) =>
  */
 export default function AlertasMenu() {
   const { usuario } = useAuth();
+  const { can } = usePermissions();
   const navigate = useNavigate();
   const painel = useRef(null);
   const [dados, setDados] = useState(null);
@@ -149,7 +152,22 @@ export default function AlertasMenu() {
           </ul>
         )}
 
-        {dados && <p className="alertas-rodape">Atualizado às {hora(dados.gerado_em)}</p>}
+        {dados && (
+          <p className="alertas-rodape">
+            Atualizado às {hora(dados.gerado_em)}
+            {can(PERMISSIONS.MANAGE_ALERTS) && (
+              <button
+                type="button"
+                onClick={() => {
+                  painel.current?.hide();
+                  navigate("/app/estoque/alertas");
+                }}
+              >
+                Ver central de alertas
+              </button>
+            )}
+          </p>
+        )}
       </OverlayPanel>
     </>
   );

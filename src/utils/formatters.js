@@ -29,5 +29,3 @@ export const quantidades = (lista = []) =>
   lista.map((q) => `${numero(q.quantidade)} ${q.unidade}`).join(" · ") || "—";
 
 export const hojeISO = () => new Date().toISOString().slice(0, 10);
-export const diasAtrasISO = (dias) =>
-  new Date(Date.now() - dias * 86400000).toISOString().slice(0, 10);

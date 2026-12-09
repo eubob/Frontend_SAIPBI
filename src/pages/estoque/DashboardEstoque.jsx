@@ -5,10 +5,11 @@ import {
   PackageX,
   ArrowDownToLine,
   ArrowUpFromLine,
-  ArrowLeftRight,
   Package,
   Settings,
   ShoppingBasket,
+  ShoppingCart,
+  Truck,
   Users,
 } from "lucide-react";
 import {
@@ -56,8 +57,12 @@ function atalhosDoPerfil(can) {
     { to: "/app/estoque/movimentacoes?direcao=SAIDA", icon: ArrowUpFromLine, label: "Saídas" },
     { to: "/app/estoque/produtos", icon: Package, label: can(PERMISSIONS.MANAGE_MASTER_DATA) ? "Gerenciar produtos" : "Consultar produtos" },
   ];
-  if (can(PERMISSIONS.MANAGE_MASTER_DATA))
-    atalhos.splice(2, 0, { to: "/app/estoque/sugestao-compra", icon: ShoppingBasket, label: "Sugestão de compra" });
+  if (can(PERMISSIONS.REGISTER_SALE))
+    atalhos.unshift({ to: "/app/comercial/nova-venda", icon: ShoppingCart, label: "Registrar venda" });
+  if (can(PERMISSIONS.RECEIVE_PURCHASE))
+    atalhos.splice(3, 0, { to: "/app/estoque/compras?status=ABERTA", icon: Truck, label: "Receber compras" });
+  if (can(PERMISSIONS.MANAGE_REPLENISHMENT))
+    atalhos.splice(3, 0, { to: "/app/estoque/sugestao-compra", icon: ShoppingBasket, label: "Sugestão de compra" });
   if (can(PERMISSIONS.MANAGE_USERS))
     atalhos.push({ to: comModulo("/app/usuarios", "estoque"), icon: Users, label: "Usuários" });
   if (can(PERMISSIONS.MANAGE_SETTINGS))
@@ -68,7 +73,8 @@ function atalhosDoPerfil(can) {
 function DashboardEstoque() {
   const { data: r, loading, error, reload } = useApi("/estoque/resumo");
   const { can } = usePermissions();
-  const gerencial = can(PERMISSIONS.USE_AI);
+  // Visão de gestão (Admin/Gestor) ou "Minha Rotina" (Operador).
+  const gerencial = can(PERMISSIONS.VIEW_EXECUTIVE);
 
   return (
     <div className="system-page">
@@ -78,7 +84,7 @@ function DashboardEstoque() {
           <p>
             {gerencial
               ? "Situação atual e movimentações do estoque"
-              : "Consultas do dia a dia: posição, entradas e saídas do estoque"}
+              : "Rotina do dia: vendas, recebimento de compras e consulta da posição do estoque"}
             {r && ` · atualizado em ${dataHora(r.atualizado_em)}`}.
           </p>
         </div>
@@ -91,12 +97,6 @@ function DashboardEstoque() {
             <span>{label}</span>
           </Link>
         ))}
-        {!gerencial && (
-          <span className="estoque-atalho desabilitado" title="Registro de movimentações previsto na FEAT 03">
-            <ArrowLeftRight size={16} aria-hidden="true" />
-            <span>Registrar movimentação (planejado)</span>
-          </span>
-        )}
       </nav>
 
       <EstadoConsulta loading={loading && !r} error={error} onRetry={reload} />
@@ -134,7 +134,7 @@ function DashboardEstoque() {
             />
           </div>
 
-          {gerencial && (
+          {can(PERMISSIONS.USE_AI) && (
             <PainelIA titulo="Assistente de Estoque com IA" rotuloBotao="Abrir assistente de estoque com IA">
               <AssistenteEstoqueIA />
             </PainelIA>

@@ -1,60 +1,69 @@
-import Categorias from "../pages/Categorias";
+/* eslint-disable react-refresh/only-export-components -- arquivo de rotas (exporta o router), não de componente; Fast Refresh não se aplica. */
+import { lazy } from "react";
 import { createBrowserRouter, Navigate } from "react-router-dom";
 
 import Login from "../components/login";
 import Modulos from "../pages/Modulos";
 
-import Dashboard from "../components/dashboard/Dashboard";
+// Páginas carregadas sob demanda (code-splitting): o login e o portal ficam no pacote inicial.
+const Categorias = lazy(() => import("../pages/Categorias"));
+const Dashboard = lazy(() => import("../components/dashboard/Dashboard"));
 
 // =========================
 // COMERCIAL
 // =========================
 
-import Vendas from "../pages/Vendas";
-import Vendedores from "../pages/Vendedores";
-import Clientes from "../pages/Clientes";
-import NovaVenda from "../pages/NovaVenda";
-import Pedidos from "../pages/Pedidos";
-import Produtos from "../pages/Produtos";
+const Vendas = lazy(() => import("../pages/Vendas"));
+const Vendedores = lazy(() => import("../pages/Vendedores"));
+const Clientes = lazy(() => import("../pages/Clientes"));
+const NovaVenda = lazy(() => import("../pages/NovaVenda"));
+const Pedidos = lazy(() => import("../pages/Pedidos"));
+const Produtos = lazy(() => import("../pages/Produtos"));
 
-import Relatorios from "../pages/relatorios/Relatorios";
-import VendasPeriodo from "../pages/relatorios/VendasPeriodo";
-import DesempenhoVendedor from "../pages/relatorios/DesempenhoVendedor";
+const Relatorios = lazy(() => import("../pages/relatorios/Relatorios"));
+const VendasPeriodo = lazy(() => import("../pages/relatorios/VendasPeriodo"));
+const DesempenhoVendedor = lazy(() => import("../pages/relatorios/DesempenhoVendedor"));
 
 // =========================
 // ESTOQUE
 // =========================
 
-import DashboardEstoque from "../pages/estoque/DashboardEstoque";
-import ControleEstoque from "../pages/estoque/ControleEstoque";
-import Movimentacoes from "../pages/estoque/Movimentacoes";
-import Inventario from "../pages/estoque/Inventario";
-import Fornecedores from "../pages/estoque/Fornecedores";
-import SugestaoCompra from "../pages/estoque/SugestaoCompra";
-import Compras from "../pages/estoque/Compras";
-import ImportarProdutos from "../pages/estoque/ImportarProdutos";
+const DashboardEstoque = lazy(() => import("../pages/estoque/DashboardEstoque"));
+const ControleEstoque = lazy(() => import("../pages/estoque/ControleEstoque"));
+const Movimentacoes = lazy(() => import("../pages/estoque/Movimentacoes"));
+const Inventario = lazy(() => import("../pages/estoque/Inventario"));
+const Fornecedores = lazy(() => import("../pages/estoque/Fornecedores"));
+const SugestaoCompra = lazy(() => import("../pages/estoque/SugestaoCompra"));
+const DecisoesReposicao = lazy(() => import("../pages/estoque/DecisoesReposicao"));
+const PainelExecutivo = lazy(() => import("../pages/estoque/PainelExecutivo"));
+const CurvaAbc = lazy(() => import("../pages/estoque/CurvaAbc"));
+const HistoricoEstoque = lazy(() => import("../pages/estoque/HistoricoEstoque"));
+const PrevisaoDemanda = lazy(() => import("../pages/estoque/PrevisaoDemanda"));
+const CentralAlertas = lazy(() => import("../pages/estoque/CentralAlertas"));
+const Compras = lazy(() => import("../pages/estoque/Compras"));
+const ImportarProdutos = lazy(() => import("../pages/estoque/ImportarProdutos"));
 
 // =========================
 // FINANCEIRO
 // =========================
 
-import DashboardFinanceiro from "../pages/financeiro/DashboardFinanceiro";
-import ContasPagar from "../pages/financeiro/ContasPagar";
-import ContasReceber from "../pages/financeiro/ContasReceber";
-import FluxoCaixa from "../pages/financeiro/FluxoCaixa";
-import Lancamentos from "../pages/financeiro/Lancamentos";
-import RelatoriosFinanceiros from "../pages/financeiro/RelatoriosFinanceiros";
+const DashboardFinanceiro = lazy(() => import("../pages/financeiro/DashboardFinanceiro"));
+const ContasPagar = lazy(() => import("../pages/financeiro/ContasPagar"));
+const ContasReceber = lazy(() => import("../pages/financeiro/ContasReceber"));
+const FluxoCaixa = lazy(() => import("../pages/financeiro/FluxoCaixa"));
+const Lancamentos = lazy(() => import("../pages/financeiro/Lancamentos"));
+const RelatoriosFinanceiros = lazy(() => import("../pages/financeiro/RelatoriosFinanceiros"));
 
 // =========================
 // RECURSOS HUMANOS
 // =========================
 
-import DashboardRH from "../pages/rh/DashboardRH";
-import Colaboradores from "../pages/rh/Colaboradores";
-import Departamentos from "../pages/rh/Departamentos";
-import Cargos from "../pages/rh/Cargos";
-import ControlePessoal from "../pages/rh/ControlePessoal";
-import RelatoriosRH from "../pages/rh/RelatoriosRH";
+const DashboardRH = lazy(() => import("../pages/rh/DashboardRH"));
+const Colaboradores = lazy(() => import("../pages/rh/Colaboradores"));
+const Departamentos = lazy(() => import("../pages/rh/Departamentos"));
+const Cargos = lazy(() => import("../pages/rh/Cargos"));
+const ControlePessoal = lazy(() => import("../pages/rh/ControlePessoal"));
+const RelatoriosRH = lazy(() => import("../pages/rh/RelatoriosRH"));
 
 // =========================
 // LAYOUT / SEGURANÇA
@@ -65,10 +74,10 @@ import PrivateRoute from "./privateRoute";
 import AdminRoute from "./AdminRoute";
 import RequirePermission from "./RequirePermission";
 import { PERMISSIONS } from "../config/permissions";
-import Parametros from "../pages/configuracoes/Parametros";
-import Empresa from "../pages/configuracoes/Empresa";
-import Auditoria from "../pages/Auditoria";
-import Usuarios from "../pages/Usuarios";
+const Parametros = lazy(() => import("../pages/configuracoes/Parametros"));
+const Empresa = lazy(() => import("../pages/configuracoes/Empresa"));
+const Auditoria = lazy(() => import("../pages/Auditoria"));
+const Usuarios = lazy(() => import("../pages/Usuarios"));
 import Forbidden from "../pages/errors/Forbidden";
 import NotFound from "../pages/errors/NotFound";
 
@@ -129,12 +138,12 @@ const router = createBrowserRouter([
 
           {
             path: "comercial/vendas",
-            element: guard(PERMISSIONS.VIEW_MANAGEMENT_DEMOS, <Vendas />),
+            element: guard(PERMISSIONS.VIEW_SALES, <Vendas />),
           },
 
           {
             path: "comercial/nova-venda",
-            element: guard(PERMISSIONS.VIEW_MANAGEMENT_DEMOS, <NovaVenda />),
+            element: guard(PERMISSIONS.REGISTER_SALE, <NovaVenda />),
           },
 
           {
@@ -218,7 +227,37 @@ const router = createBrowserRouter([
 
           {
             path: "estoque/sugestao-compra",
-            element: guard(PERMISSIONS.MANAGE_MASTER_DATA, <SugestaoCompra />),
+            element: guard(PERMISSIONS.MANAGE_REPLENISHMENT, <SugestaoCompra />),
+          },
+
+          {
+            path: "estoque/painel-executivo",
+            element: guard(PERMISSIONS.VIEW_EXECUTIVE, <PainelExecutivo />),
+          },
+
+          {
+            path: "estoque/curva-abc",
+            element: guard(PERMISSIONS.VIEW_ANALYTICS, <CurvaAbc />),
+          },
+
+          {
+            path: "estoque/historico",
+            element: guard(PERMISSIONS.VIEW_ANALYTICS, <HistoricoEstoque />),
+          },
+
+          {
+            path: "estoque/previsao",
+            element: guard(PERMISSIONS.VIEW_ANALYTICS, <PrevisaoDemanda />),
+          },
+
+          {
+            path: "estoque/alertas",
+            element: guard(PERMISSIONS.MANAGE_ALERTS, <CentralAlertas />),
+          },
+
+          {
+            path: "estoque/decisoes",
+            element: guard(PERMISSIONS.MANAGE_REPLENISHMENT, <DecisoesReposicao />),
           },
 
           {
@@ -326,98 +365,6 @@ const router = createBrowserRouter([
             element: guard(PERMISSIONS.VIEW_AUDIT, <Auditoria />),
           },
           { path: "403", element: <Forbidden /> },
-
-          // =========================
-          // ROTAS ANTIGAS
-          // COMERCIAL
-          // =========================
-
-          {
-            path: "vendas",
-            element: <Navigate to="/app/comercial/vendas" replace />,
-          },
-
-          {
-            path: "clientes",
-            element: <Navigate to="/app/comercial/clientes" replace />,
-          },
-
-          {
-            path: "vendedores",
-            element: <Navigate to="/app/comercial/vendedores" replace />,
-          },
-
-          {
-            path: "nova-venda",
-            element: <Navigate to="/app/comercial/nova-venda" replace />,
-          },
-
-          {
-            path: "pedidos",
-            element: <Navigate to="/app/comercial/pedidos" replace />,
-          },
-
-          {
-            path: "produtos",
-            element: <Navigate to="/app/comercial/produtos" replace />,
-          },
-
-          {
-            path: "relatorios",
-            element: <Navigate to="/app/comercial/relatorios" replace />,
-          },
-
-          {
-            path: "vendas-periodo",
-            element: (
-              <Navigate to="/app/comercial/relatorios/vendas-periodo" replace />
-            ),
-          },
-
-          {
-            path: "desempenho-vendedor",
-            element: (
-              <Navigate
-                to="/app/comercial/relatorios/desempenho-vendedor"
-                replace
-              />
-            ),
-          },
-
-          // =========================
-          // ROTAS ANTIGAS
-          // ESTOQUE
-          // =========================
-
-          {
-            path: "controle-estoque",
-            element: <Navigate to="/app/estoque/controle" replace />,
-          },
-
-          {
-            path: "entradas",
-            element: <Navigate to="/app/estoque/movimentacoes?direcao=ENTRADA" replace />,
-          },
-
-          {
-            path: "saidas",
-            element: <Navigate to="/app/estoque/movimentacoes?direcao=SAIDA" replace />,
-          },
-
-          {
-            path: "movimentacoes",
-            element: <Navigate to="/app/estoque/movimentacoes" replace />,
-          },
-
-          {
-            path: "inventario",
-            element: <Navigate to="/app/estoque/inventario" replace />,
-          },
-
-          {
-            path: "fornecedores",
-            element: <Navigate to="/app/estoque/fornecedores" replace />,
-          },
         ],
       },
     ],

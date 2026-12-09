@@ -1,4 +1,4 @@
-import { Fragment, useState } from "react";
+import { Fragment, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { Dialog } from "primereact/dialog";
 import { Button } from "primereact/button";
@@ -16,6 +16,8 @@ import useApi from "../../hooks/useApi";
 import usePermissions from "../../hooks/usePermissions";
 import { PERMISSIONS } from "../../config/permissions";
 import EstadoConsulta from "../../components/common/EstadoConsulta";
+import DecisaoReposicaoDialog from "../../components/estoque/DecisaoReposicaoDialog";
+import { TagDecisao } from "../../components/estoque/ResumoRecomendacao";
 import { data as formatarData, moeda, numero } from "../../utils/formatters";
 import "../Pages.css";
 import "./SugestaoCompra.css";
@@ -25,6 +27,8 @@ const PRIORIDADE = {
   MEDIA: { rotulo: "Média", classe: "warning" },
   BAIXA: { rotulo: "Baixa", classe: "info" },
 };
+
+const PARAMS_RECOMENDACOES = { por_pagina: 100 };
 
 const ORIGEM = { PRODUTO: "produto", CATEGORIA: "categoria", EMPRESA: "empresa" };
 const regraTexto = (r) =>
@@ -57,8 +61,23 @@ function quantidadeValida(item, quantidade) {
 
 export default function SugestaoCompra() {
   const { can } = usePermissions();
-  const podeGerar = can(PERMISSIONS.MANAGE_MASTER_DATA);
+  const podeGerar = can(PERMISSIONS.MANAGE_REPLENISHMENT);
   const { data, loading, error, reload } = useApi("/estoque/sugestoes-compra");
+  // Decisões já registradas (FEAT 13) que ainda podem virar compra.
+  const recomendacoes = useApi(podeGerar ? "/estoque/recomendacoes" : null, PARAMS_RECOMENDACOES);
+  const [decididas, setDecididas] = useState({});
+  const [decidindo, setDecidindo] = useState(null);
+  const [avisoDecisao, setAvisoDecisao] = useState("");
+  const vigentes = useMemo(() => {
+    const mapa = new Map();
+    for (const r of recomendacoes.data?.itens || []) {
+      if (mapa.has(r.produto.id) || r.vencida || r.decisao?.compra_id) continue;
+      mapa.set(r.produto.id, r);
+    }
+    return mapa;
+  }, [recomendacoes.data]);
+  const recDe = (i) => decididas[i.produto.id] ?? vigentes.get(i.produto.id) ?? null;
+  const decisaoDe = (i) => recDe(i)?.decisao ?? null;
   // Só o que o usuário muda é guardado; o padrão vem da sugestão do servidor.
   const [desmarcados, setDesmarcados] = useState({});
   const [ajustes, setAjustes] = useState({});
@@ -69,8 +88,14 @@ export default function SugestaoCompra() {
   const [criadas, setCriadas] = useState(null);
 
   const itens = data?.itens || [];
-  const marcado = (i) => Boolean(i.fornecedor) && !desmarcados[i.produto.id];
-  const qtd = (i) => (i.produto.id in ajustes ? ajustes[i.produto.id] : i.quantidade_sugerida);
+  const rejeitado = (i) => decisaoDe(i)?.decisao === "REJEITAR";
+  const marcado = (i) => Boolean(i.fornecedor) && !rejeitado(i) && !desmarcados[i.produto.id];
+  // Quantidade decidida pelo gestor prevalece e não é editada aqui.
+  const qtd = (i) => {
+    const d = decisaoDe(i);
+    if (d && d.decisao !== "REJEITAR") return d.quantidade_decidida;
+    return i.produto.id in ajustes ? ajustes[i.produto.id] : i.quantidade_sugerida;
+  };
 
   const escolhidos = itens.filter(marcado);
   const invalidos = escolhidos.filter((i) => !quantidadeValida(i, qtd(i)));
@@ -95,13 +120,16 @@ export default function SugestaoCompra() {
           produto_id: i.produto.id,
           fornecedor_id: i.fornecedor.id,
           quantidade: qtd(i),
+          ...(decisaoDe(i) ? { recomendacao_id: recDe(i).id } : {}),
         })),
       });
       setCriadas(resposta.compras);
       setDesmarcados({});
       setAjustes({});
+      setDecididas({});
       setConfirmando(false);
       reload();
+      recomendacoes.reload();
     } catch (e) {
       setErroEnvio(e.response?.data?.mensagem || "Não foi possível gerar as compras.");
     } finally {
@@ -109,7 +137,7 @@ export default function SugestaoCompra() {
     }
   }
 
-  const comFornecedor = itens.filter((i) => i.fornecedor);
+  const comFornecedor = itens.filter((i) => i.fornecedor && !rejeitado(i));
   const todosMarcados = comFornecedor.length > 0 && comFornecedor.every(marcado);
 
   return (
@@ -150,7 +178,35 @@ export default function SugestaoCompra() {
         </div>
       )}
 
+      {avisoDecisao && (
+        <div className="sugestao-sucesso" role="status">
+          {avisoDecisao}{" "}
+          <button type="button" className="link-button" onClick={() => setAvisoDecisao("")}>
+            Fechar
+          </button>
+        </div>
+      )}
+
       <EstadoConsulta loading={loading} error={error} onRetry={reload} />
+
+      {decidindo && (
+        <DecisaoReposicaoDialog
+          produto={decidindo}
+          onHide={() => setDecidindo(null)}
+          onDecidido={(rec, avisos) => {
+            setDecididas((m) => ({ ...m, [rec.produto.id]: rec }));
+            setDecidindo(null);
+            const d = rec.decisao;
+            setAvisoDecisao(
+              `Decisão registrada para ${rec.produto.nome}: ${
+                d.decisao === "REJEITAR"
+                  ? "rejeitada; o item saiu da seleção de compra."
+                  : `${numero(d.quantidade_decidida)} ${rec.produto.unidade}. Para comprar, use “Gerar compras”.`
+              } ${(avisos || []).join(" ")}`,
+            );
+          }}
+        />
+      )}
 
       {data && (
         <>
@@ -251,6 +307,7 @@ export default function SugestaoCompra() {
                       <th className="num">Consumo/dia</th>
                       <th className="num">Dura</th>
                       <th>Fornecedor</th>
+                      {podeGerar && <th>Decisão</th>}
                       <th className="num">Quantidade</th>
                       <th className="num">Custo estimado</th>
                     </tr>
@@ -268,7 +325,7 @@ export default function SugestaoCompra() {
                                 <input
                                   type="checkbox"
                                   aria-label={`Selecionar ${i.produto.nome}`}
-                                  disabled={!i.fornecedor}
+                                  disabled={!i.fornecedor || rejeitado(i)}
                                   checked={marcado(i)}
                                   onChange={(e) => setDesmarcados((s) => ({ ...s, [id]: !e.target.checked }))}
                                 />
@@ -311,8 +368,29 @@ export default function SugestaoCompra() {
                                 <Link to="/app/estoque/produtos">Vincular fornecedor</Link>
                               )}
                             </td>
+                            {podeGerar && (
+                              <td>
+                                {decisaoDe(i) ? (
+                                  <span title={decisaoDe(i).motivo || undefined}>
+                                    <TagDecisao recomendacao={recDe(i)} />
+                                  </span>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    className="link-button sugestao-decidir"
+                                    onClick={() => setDecidindo(i.produto)}
+                                  >
+                                    Decidir
+                                  </button>
+                                )}
+                              </td>
+                            )}
                             <td className="num">
-                              {podeGerar && i.fornecedor ? (
+                              {rejeitado(i) ? (
+                                <span className="lista-vazio">—</span>
+                              ) : podeGerar && i.fornecedor && decisaoDe(i) ? (
+                                <strong title="Quantidade definida na decisão">{numero(q)}</strong>
+                              ) : podeGerar && i.fornecedor ? (
                                 <input
                                   className={`sugestao-qtd${invalida ? " invalida" : ""}`}
                                   type="number"
@@ -331,12 +409,12 @@ export default function SugestaoCompra() {
                               )}
                             </td>
                             <td className="num">
-                              {i.fornecedor ? moeda(i.fornecedor.custo * (q || 0)) : "—"}
+                              {i.fornecedor && !rejeitado(i) ? moeda(i.fornecedor.custo * (q || 0)) : "—"}
                             </td>
                           </tr>
                           {abertos[id] && (
                             <tr className="sugestao-detalhe">
-                              <td colSpan={podeGerar ? 9 : 8}>
+                              <td colSpan={podeGerar ? 10 : 8}>
                                 <ul>
                                   {i.motivos.map((m) => (
                                     <li key={m}>{m}</li>

@@ -40,6 +40,10 @@ const ACOES = {
   AJUSTE: { rotulo: "Ajuste de estoque", severity: "danger" },
   SALDO_INICIAL: { rotulo: "Saldo inicial", severity: "info" },
   RECONCILIAR: { rotulo: "Reconciliação", severity: "danger" },
+  REGISTRAR: { rotulo: "Registro", severity: "success" },
+  ESTORNAR: { rotulo: "Estorno", severity: "warning" },
+  HISTORICO_REPROCESSAR: { rotulo: "Reprocessar histórico", severity: "info" },
+  RECONHECER: { rotulo: "Alerta reconhecido", severity: "info" },
 };
 
 function acao(codigo) {

@@ -1,0 +1,76 @@
+/* Telas analíticas: Curva ABC e Histórico de Estoque (FEAT 07/08). */
+.analise-pagina .page-card { margin-bottom: 16px; }
+.analise-filtros { flex-wrap: wrap; justify-content: flex-end; }
+.analise-produto-filtro { width: 260px; max-width: 100%; }
+
+.abc-classes { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.abc-cartao { border-top: 3px solid var(--cor); }
+.abc-cartao header span { display: inline-flex; align-items: center; gap: 6px; }
+.abc-alerta { color: #b45309; font-size: 12px; }
+.abc-classe {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: var(--cor);
+  color: #fff;
+  font-weight: 700;
+  font-size: 12px;
+}
+
+.analise-legenda { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: #475569; margin-bottom: 6px; }
+.analise-legenda span { display: inline-flex; align-items: center; gap: 6px; }
+.analise-legenda i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
+.analise-legenda i.linha { height: 2px; width: 16px; border-radius: 1px; }
+
+.analise-dica {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 8px 10px;
+  background: #fff;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+  font-size: 12px;
+  color: #334155;
+  max-width: 280px;
+}
+.analise-dica strong { color: #0f172a; }
+.analise-dica span { display: inline-flex; align-items: center; gap: 6px; }
+
+.analise-produto { display: flex; flex-direction: column; min-width: 0; }
+.analise-produto small { color: #64748b; }
+.analise-estoque { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+
+.historico-status { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.historico-status p { margin: 4px 0 0; }
+.historico-status.defasado { border-left: 4px solid #f59e0b; }
+.analise-mensagem { width: 100%; justify-content: flex-start; margin-bottom: 16px; }
+
+@media (max-width: 640px) {
+  .analise-filtros { width: 100%; justify-content: flex-start; }
+  .analise-filtros .p-selectbutton { width: 100%; display: flex; }
+  .analise-filtros .p-selectbutton .p-button { flex: 1; }
+  .analise-produto-filtro { width: 100%; }
+}
+
+/* Previsão de demanda (FEAT 09) e central de alertas (FEAT 14). */
+.analise-legenda i.tracejada { background: none !important; border-top: 2px dashed; height: 0; }
+.previsao-detalhe { border-left: 4px solid #257de0; }
+.previsao-detalhe .module-card-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.previsao-subtitulo { font-size: 14px; color: #334155; margin: 16px 0 8px; }
+.previsao-metodos .executivo-barra > span { background: #257de0; }
+.previsao-metodos li { grid-template-columns: minmax(180px, 1.4fr) 2fr minmax(48px, auto); }
+.alertas-tipos { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.alertas-tipos li { display: flex; justify-content: space-between; gap: 8px; }
+.alerta-situacao { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; font-size: 13px; }
+.alerta-reconhecer { display: flex; flex-direction: column; gap: 8px; }
+.alerta-reconhecer p { margin: 0; }
+@media (max-width: 640px) {
+  .previsao-metodos li { grid-template-columns: 1fr auto; }
+  .previsao-metodos li .executivo-barra { grid-column: 1 / -1; grid-row: 2; }
+}

@@ -35,3 +35,20 @@
 }
 .compras-nota { margin: 0; color: #64748b; font-size: 12px; }
 .compras-erro { margin: 10px 0 0; color: #b91c1c; }
+
+.compras-parcial { color: #b45309 !important; }
+.compras-receber { list-style: none; margin: 8px 0 14px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.compras-receber li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 8px 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+.compras-receber li > span { display: flex; flex-direction: column; gap: 2px; font-size: 13px; }
+.compras-receber small { color: #64748b; font-size: 12px; }
+.compras-receber-input { width: 7.5rem; text-align: right; }
+.compras-nova { white-space: nowrap; flex-shrink: 0; }

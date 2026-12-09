@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import Topbar from './Topbar';
@@ -23,7 +24,10 @@ function AppLayout() {
 
         <main className="app-content">
           {paginaDemonstrativa(pathname) && <AvisoDemonstracao />}
-          <Outlet />
+          {/* As páginas são carregadas sob demanda (React.lazy nas rotas). */}
+          <Suspense fallback={<div className="app-carregando" role="status">Carregando…</div>}>
+            <Outlet />
+          </Suspense>
         </main>
       </div>
     </div>
